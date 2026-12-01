@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Elegant Moments — Atelier de Cenografia",
+  "short_name": "Elegant Moments",
+  "description": "Cenografia e decoração floral para eventos em Angola · Demo",
+  "lang": "pt-AO",
+  "scope": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDF9F3",
+  "theme_color": "#FDF9F3",
+  "icons": [
+    { "src": "/icons/em-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icons/em-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
