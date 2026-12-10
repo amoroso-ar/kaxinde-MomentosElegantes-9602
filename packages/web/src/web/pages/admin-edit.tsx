@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { Link } from "wouter";
 import { Empty } from "../components/shell";
-import { image, money, type GalleryItem } from "../config/content";
+import { image, money, type GalleryItem, type SiteContent } from "../config/content";
 import { useDemo } from "../config/demo";
 import { AdminIntro, StatusPill } from "./admin";
 const imgName = "image-file";
+const applied =
+  "Alterações aplicadas neste separador. Ao recarregar, serão repostos os dados iniciais.";
+const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 function focusEditor(field: string) {
   requestAnimationFrame(() => document.getElementById(field)?.focus());
 }
@@ -42,17 +46,26 @@ export function AdminServices() {
     const name = String(fd.get("title")).trim(),
       description = String(fd.get("desc")).trim(),
       price = Number(fd.get("price"));
-    if (!name || !description || !Number.isFinite(price) || price < 0) {
-      setNotice("Preencha correctamente o título, a descrição e o valor.");
+    if (
+      !name ||
+      !description ||
+      !text(fd, "intro") ||
+      !text(fd, "event") ||
+      !text(fd, "action") ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
+      setNotice("Preencha os campos obrigatórios e verifique o valor.");
       return;
     }
     const record = {
       id: active?.id ?? crypto.randomUUID(),
       name,
-      event: active?.event ?? name,
+      event: text(fd, "event"),
       image: active?.image ?? "bespoke",
-      intro: active?.intro ?? description.slice(0, 80),
-      action: active?.action ?? "Pedir Orçamento",
+      intro: text(fd, "intro"),
+      action: text(fd, "action"),
+      visible: fd.has("visible"),
       description,
       price,
     };
@@ -60,13 +73,18 @@ export function AdminServices() {
       active ? old.map((x) => (x.id === active.id ? record : x)) : [...old, record],
     );
     setSelected(record.id);
-    setNotice("Serviço actualizado apenas nesta sessão de demonstração.");
+    setNotice(applied);
+  }
+  function remove() {
+    setList((old) => old.filter((service) => service.id !== selected));
+    setSelected("new");
+    setNotice("Serviço removido neste separador.");
   }
   return (
     <>
       <AdminIntro
         title="Gestão de Serviços"
-        description={`${list.length} categorias de decoração · alterações demonstrativas em memória.`}
+        description={`${list.filter((service) => service.visible).length} de ${list.length} serviços visíveis no site público.`}
       >
         <button
           className="btn"
@@ -81,6 +99,7 @@ export function AdminServices() {
       </AdminIntro>
       <div className="admin-split">
         <section className="admin-services-grid" aria-label="Serviços disponíveis">
+          {!list.length && <Empty>Nenhum serviço registado.</Empty>}
           {list.map((s) => (
             <button
               className="admin-service panel"
@@ -98,8 +117,10 @@ export function AdminServices() {
                 <h3>{s.name}</h3>
                 <p>{s.intro}</p>
                 <div className="row spread">
-                  <StatusPill status="Publicado" />
-                  <small className="mono">{money(s.price)} · Demo</small>
+                  <StatusPill status={s.visible ? "Visível" : "Oculto"} />
+                  {s.price > 0 && (
+                    <small className="mono">{money(s.price)} · referência interna</small>
+                  )}
                 </div>
               </div>
             </button>
@@ -121,6 +142,29 @@ export function AdminServices() {
               maxLength={70}
             />
           </div>
+          <div className="two">
+            <TextField
+              name="event"
+              label="Nome no formulário de orçamento"
+              value={active?.event}
+              max={70}
+              required
+            />
+            <TextField
+              name="action"
+              label="Texto do botão de orçamento"
+              value={active?.action ?? "Solicitar Orçamento"}
+              max={65}
+              required
+            />
+          </div>
+          <TextField
+            name="intro"
+            label="Resumo na página inicial"
+            value={active?.intro}
+            max={160}
+            required
+          />
           <div>
             <label htmlFor="service-description">Descrição Editorial</label>
             <textarea
@@ -134,10 +178,10 @@ export function AdminServices() {
             />
           </div>
           <div>
-            <label htmlFor="service-price">Valor base ilustrativo (Kz · Demo)</label>
+            <label htmlFor="service-price">Valor base interno (Kz)</label>
             <input
               id="service-price"
-              aria-label="Valor base ilustrativo (Kz · Demo)"
+              aria-label="Valor base interno (Kz)"
               name="price"
               type="number"
               defaultValue={active?.price ?? 0}
@@ -146,9 +190,25 @@ export function AdminServices() {
               required
             />
           </div>
-          <button className="btn" type="submit">
-            Guardar Alterações (Demo)
-          </button>
+          <label className="check">
+            <input
+              name="visible"
+              aria-label="Mostrar no site público"
+              type="checkbox"
+              defaultChecked={active?.visible ?? true}
+            />{" "}
+            Mostrar no site público
+          </label>
+          <div className="row admin-actions">
+            <button className="btn" type="submit">
+              Aplicar nesta sessão
+            </button>
+            {active && (
+              <button className="btn outline" type="button" onClick={remove}>
+                <Trash2 size={16} /> Remover serviço
+              </button>
+            )}
+          </div>
           {notice && <output className="notice">{notice}</output>}
         </form>
       </div>
@@ -158,37 +218,53 @@ export function AdminServices() {
 export function AdminGallery() {
   const {
     gallery: [list, setList],
-    services: [categories],
+    services: [services],
   } = useDemo();
   const [id, setId] = useState(list[0]?.id ?? "new");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const selected = list.find((x) => x.id === id);
+  const categories = [
+    ...new Set([...services.map((service) => service.name), ...list.map((item) => item.category)]),
+  ];
+  const position = selected ? list.indexOf(selected) + 1 : list.length + 1;
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     const file = fd.get(imgName) as File | null;
     const title = String(fd.get("title")).trim();
-    if (!title) {
-      setNotice("Indique o título do projecto.");
+    const category = text(fd, "category");
+    if (!title || !category) {
+      setNotice("Indique o título e a categoria da imagem.");
       return;
     }
     if (!selected && (!file || !file.size)) {
       setNotice("Escolha uma imagem local para pré-visualizar.");
       return;
     }
+    setNotice("");
     setBusy(true);
     try {
       const record: GalleryItem = {
         id: selected?.id ?? crypto.randomUUID(),
         title,
-        category: String(fd.get("category")),
+        category,
+        description: text(fd, "description"),
         image: file?.size ? await readImage(file) : selected!.image,
         featured: fd.has("featured"),
       };
-      setList((old) => (selected ? old.map((g) => (g.id === id ? record : g)) : [...old, record]));
+      const nextPosition = Number(fd.get("position"));
+      setList((old) => {
+        const next = old.filter((item) => item.id !== record.id);
+        next.splice(Math.min(Math.max(nextPosition - 1, 0), next.length), 0, record);
+        return next;
+      });
+
+      const fileInput = form.querySelector<HTMLInputElement>(`input[name="${imgName}"]`);
+      if (fileInput) fileInput.value = "";
       setId(record.id);
-      setNotice("Imagem actualizada só nesta sessão. Não foi enviada.");
+      setNotice(applied);
     } catch (error) {
       setNotice((error as Error).message);
     } finally {
@@ -198,13 +274,13 @@ export function AdminGallery() {
   function remove() {
     setList((old) => old.filter((g) => g.id !== id));
     setId("new");
-    setNotice("Imagem removida da demonstração nesta sessão.");
+    setNotice("Imagem removida neste separador.");
   }
   return (
     <>
       <AdminIntro
         title="Gestão de Galeria"
-        description="Organize fotografias por categoria. Todos os projectos continuam assinalados como ilustrativos."
+        description="Adicione ou substitua fotografias e organize a galeria de inspiração. Os ficheiros não são enviados."
       >
         <button
           className="btn"
@@ -221,7 +297,7 @@ export function AdminGallery() {
       <div className="admin-split">
         <section className="admin-gallery-grid" aria-label="Imagens da galeria">
           {list.length ? (
-            list.map((g) => (
+            list.map((g, index) => (
               <button
                 className="admin-gallery-tile panel"
                 aria-label={`Editar ${g.title}`}
@@ -237,7 +313,7 @@ export function AdminGallery() {
                 <img src={g.image} alt="" loading="lazy" />
                 <div>
                   <p className="eyebrow">
-                    {categories.find((x) => x.id === g.category)?.name ?? "Decoração"} · Demo
+                    {index + 1} · {g.category}
                   </p>
                   <strong>{g.title}</strong>
                 </div>
@@ -257,31 +333,57 @@ export function AdminGallery() {
             />
           )}
           <div>
-            <label htmlFor="project-title">Título do Projecto</label>
+            <label htmlFor="project-title">Título da Fotografia</label>
             <input
               id="project-title"
-              aria-label="Título do Projecto"
+              aria-label="Título da Fotografia"
               name="title"
               defaultValue={selected?.title}
               maxLength={90}
               required
             />
           </div>
-          <div>
-            <label htmlFor="project-category">Categoria</label>
-            <select
-              id="project-category"
-              aria-label="Categoria"
-              name="category"
-              defaultValue={selected?.category}
-            >
-              {categories.map((x) => (
-                <option value={x.id} key={x.id}>
-                  {x.name}
-                </option>
-              ))}
-            </select>
+          <div className="two">
+            <div>
+              <label htmlFor="project-category">Categoria</label>
+              <input
+                id="project-category"
+                aria-label="Categoria"
+                name="category"
+                defaultValue={selected?.category}
+                list="gallery-categories"
+                required
+                maxLength={65}
+              />
+              <datalist id="gallery-categories">
+                {categories.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </datalist>
+            </div>
+            <div>
+              <label htmlFor="project-position">Posição na galeria</label>
+              <input
+                id="project-position"
+                aria-label="Posição na galeria"
+                name="position"
+                type="number"
+                min={1}
+                max={list.length + Number(!selected)}
+                defaultValue={position}
+                required
+              />
+            </div>
           </div>
+          <TextField
+            name="description"
+            label="Descrição da fotografia"
+            value={selected?.description}
+            multiline
+            max={350}
+          />
           <div>
             <label htmlFor="image-file">Imagem local (até 4 MB)</label>
             <input
@@ -303,7 +405,7 @@ export function AdminGallery() {
           </label>
           <div className="row admin-actions">
             <button className="btn" type="submit" disabled={busy}>
-              {busy ? "A preparar…" : "Guardar (Demo)"}
+              {busy ? "A preparar…" : "Aplicar nesta sessão"}
             </button>
             {selected && (
               <button className="btn outline" type="button" disabled={busy} onClick={remove}>
@@ -317,35 +419,224 @@ export function AdminGallery() {
     </>
   );
 }
-export function SettingsPage() {
-  const {
-    settings: [s, setSettings],
-  } = useDemo();
+
+type Field = {
+  name: string;
+  label: string;
+  multiline?: boolean;
+  required?: boolean;
+  type?: "text" | "tel" | "email" | "url";
+  max?: number;
+};
+function TextField({
+  name,
+  label,
+  value,
+  multiline,
+  required,
+  type = "text",
+  max,
+}: Field & { value?: string }) {
+  const props = {
+    id: `edit-${name}`,
+    name,
+    defaultValue: value,
+    required,
+    maxLength: max ?? (multiline ? 900 : 140),
+  };
+  return (
+    <div>
+      <label htmlFor={props.id}>{label}</label>
+      {multiline ? (
+        <textarea {...props} rows={3} />
+      ) : (
+        <input {...props} type={type} autoComplete="off" />
+      )}
+    </div>
+  );
+}
+type TextGroup<T> = {
+  title: string;
+  fields: (Omit<Field, "name"> & { name: Extract<keyof T, string> })[];
+};
+const identityFields: TextGroup<SiteContent["settings"]>[] = [
+  {
+    title: "Identidade da empresa",
+    fields: [
+      { name: "name", label: "Nome da empresa", required: true, max: 75 },
+      { name: "tagline", label: "Subtítulo da empresa", required: true },
+      {
+        name: "description",
+        label: "Descrição da empresa (Início e Sobre Nós)",
+        multiline: true,
+        required: true,
+      },
+    ],
+  },
+  {
+    title: "Morada e localização",
+    fields: [
+      { name: "location", label: "Localização", required: true },
+      { name: "address", label: "Endereço", required: true },
+    ],
+  },
+];
+const contactFields: TextGroup<SiteContent["settings"]>[] = [
+  {
+    title: "Atendimento",
+    fields: [
+      { name: "phone", label: "Telefone", type: "tel", max: 30 },
+      { name: "whatsapp", label: "WhatsApp", type: "tel", max: 30 },
+      { name: "email", label: "E-mail", type: "email", max: 160 },
+      { name: "hours", label: "Horário de atendimento", multiline: true, max: 350 },
+    ],
+  },
+  {
+    title: "Redes sociais",
+    fields: [
+      { name: "instagram", label: "Link do Instagram", type: "url", max: 300 },
+      { name: "facebook", label: "Link do Facebook", type: "url", max: 300 },
+      { name: "tiktok", label: "Link do TikTok", type: "url", max: 300 },
+    ],
+  },
+];
+const homeFields: TextGroup<SiteContent["home"]>[] = [
+  {
+    title: "Hero",
+    fields: [
+      { name: "heroKicker", label: "Subtítulo acima do Hero", max: 75 },
+      { name: "heroTitle", label: "Título principal", max: 95, required: true },
+      { name: "heroText", label: "Texto do Hero", multiline: true, max: 280 },
+      { name: "quoteButton", label: "Botão de orçamento do Hero", max: 45, required: true },
+      { name: "galleryButton", label: "Botão de galeria do Hero", max: 45, required: true },
+    ],
+  },
+  {
+    title: "Apresentação do atelier",
+    fields: [
+      { name: "atelierKicker", label: "Subtítulo do atelier" },
+      { name: "atelierTitle", label: "Título do atelier", required: true },
+      { name: "atelierButton", label: "Botão Sobre Nós", required: true },
+    ],
+  },
+  {
+    title: "Serviços e galeria",
+    fields: [
+      { name: "servicesKicker", label: "Subtítulo dos serviços" },
+      { name: "servicesTitle", label: "Título dos serviços", required: true },
+      { name: "servicesButton", label: "Botão da lista de serviços", required: true },
+      { name: "galleryKicker", label: "Subtítulo da galeria" },
+      { name: "galleryTitle", label: "Título da galeria em destaque", required: true },
+      { name: "galleryText", label: "Texto da galeria em destaque", multiline: true },
+      { name: "galleryMoreButton", label: "Botão da galeria em destaque", required: true },
+    ],
+  },
+  {
+    title: "Método de trabalho",
+    fields: [
+      { name: "methodKicker", label: "Subtítulo do método" },
+      { name: "methodTitle", label: "Título do método", required: true },
+      ...([1, 2, 3, 4] as const).flatMap((n) => [
+        { name: `step${n}Title` as const, label: `Título da etapa ${n}`, required: true },
+        { name: `step${n}Text` as const, label: `Texto da etapa ${n}`, multiline: true },
+      ]),
+    ],
+  },
+  {
+    title: "Ideias e convite final",
+    fields: [
+      { name: "ideasKicker", label: "Subtítulo das ideias" },
+      { name: "ideasTitle", label: "Título das ideias", required: true },
+      { name: "idea1Title", label: "Título da ideia 1", required: true },
+      { name: "idea1Text", label: "Texto da ideia 1", multiline: true },
+      { name: "idea2Title", label: "Título da ideia 2", required: true },
+      { name: "idea2Text", label: "Texto da ideia 2", multiline: true },
+      { name: "finalKicker", label: "Subtítulo do convite final" },
+      { name: "finalTitle", label: "Título do convite final", required: true },
+      { name: "finalText", label: "Texto do convite final", multiline: true },
+      { name: "finalButton", label: "Botão do convite final", required: true },
+    ],
+  },
+];
+const aboutFields: TextGroup<SiteContent["about"]>[] = [
+  {
+    title: "Apresentação",
+    fields: [
+      { name: "kicker", label: "Subtítulo da apresentação" },
+      { name: "title", label: "Título de Sobre Nós", required: true },
+      { name: "intro", label: "Apresentação de Sobre Nós", multiline: true, required: true },
+      { name: "photoCaption", label: "Legenda da fotografia principal", required: true },
+    ],
+  },
+  {
+    title: "Missão, valores e abordagem",
+    fields: [
+      { name: "missionTitle", label: "Título da missão", required: true },
+      { name: "mission", label: "Missão", multiline: true },
+      { name: "valuesTitle", label: "Título dos valores", required: true },
+      { name: "values", label: "Valores", multiline: true },
+      { name: "approachTitle", label: "Título da abordagem", required: true },
+      { name: "approach", label: "Abordagem", multiline: true },
+    ],
+  },
+  {
+    title: "Materiais e pormenores",
+    fields: [
+      { name: "detailKicker", label: "Subtítulo da secção complementar" },
+      { name: "detailTitle", label: "Título da secção complementar", required: true },
+      { name: "detail", label: "Texto sobre os materiais", multiline: true },
+      { name: "detailPhotoCaption", label: "Legenda da fotografia complementar", required: true },
+    ],
+  },
+];
+function ContentForm<T extends Record<string, string>>({
+  value,
+  groups,
+  onApply,
+  photos = [],
+}: {
+  value: T;
+  groups: TextGroup<T>[];
+  onApply: (value: T) => void;
+  photos?: { name: Extract<keyof T, string>; label: string }[];
+}) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  async function save(e: FormEvent<HTMLFormElement>) {
+  async function apply(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const d = new FormData(e.currentTarget);
-    const get = (key: string) => String(d.get(key) ?? "").trim();
-    const f = d.get("logo") as File | null;
-    if (!get("name") || !get("tagline") || !get("location") || !get("phone") || !get("email")) {
-      setNotice("Preencha os campos obrigatórios.");
-      return;
-    }
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const next = { ...value };
+    setNotice("");
     setBusy(true);
     try {
-      const logo = f?.size ? await readImage(f) : s.logo;
-      setSettings({
-        ...s,
-        logo,
-        name: get("name"),
-        tagline: get("tagline"),
-        location: get("location"),
-        phone: get("phone"),
-        email: get("email"),
-        highlight: d.has("highlight"),
+      for (const { fields } of groups) {
+        for (const field of fields) {
+          const input = text(data, field.name);
+          if (field.required && !input) throw new Error(`Preencha «${field.label}».`);
+          if (field.type === "url" && input && !/^https?:\/\//i.test(input)) {
+            throw new Error(`Use um endereço http ou https em «${field.label}».`);
+          }
+          if (
+            field.type === "tel" &&
+            input &&
+            (!/^[+\d\s()-]+$/.test(input) || !/^\d{9,15}$/.test(input.replace(/\D/g, "")))
+          ) {
+            throw new Error(`Indique um número válido em «${field.label}».`);
+          }
+          Object.assign(next, { [field.name]: input });
+        }
+      }
+      for (const photo of photos) {
+        const file = data.get(photo.name);
+        if (file instanceof File && file.size)
+          Object.assign(next, { [photo.name]: await readImage(file) });
+      }
+      onApply(next);
+      form.querySelectorAll<HTMLInputElement>('input[type="file"]').forEach((input) => {
+        input.value = "";
       });
-      setNotice("Definições actualizadas apenas em memória. Recarregar repõe os dados iniciais.");
+      setNotice(applied);
     } catch (error) {
       setNotice((error as Error).message);
     } finally {
@@ -353,118 +644,118 @@ export function SettingsPage() {
     }
   }
   return (
+    <form className="stack settings-form editor" onSubmit={apply} aria-busy={busy}>
+      {groups.map((group) => (
+        <section className="panel stack" key={group.title}>
+          <h2>{group.title}</h2>
+          <div className="two">
+            {group.fields.map((field) => (
+              <TextField key={field.name} {...field} value={value[field.name]} />
+            ))}
+          </div>
+        </section>
+      ))}
+      {photos.length > 0 && (
+        <section className="panel stack">
+          <h2>Fotografias de Sobre Nós</h2>
+          <p>PNG, JPEG ou WebP até 4 MB por fotografia. Os logótipos da marca não são alterados.</p>
+          <div className="two">
+            {photos.map(({ name, label }) => (
+              <div className="stack" key={name}>
+                <img
+                  className="edit-preview"
+                  src={value[name]}
+                  alt={`Imagem actual: ${label}`}
+                  loading="lazy"
+                />
+                <div>
+                  <label htmlFor={`photo-${name}`}>{label}</label>
+                  <input
+                    id={`photo-${name}`}
+                    aria-label={label}
+                    name={name}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={busy}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      <div>
+        <button className="btn" type="submit" disabled={busy}>
+          {busy ? "A preparar…" : "Aplicar nesta sessão"}
+        </button>
+      </div>
+      {notice && <output className="notice">{notice}</output>}
+    </form>
+  );
+}
+export function SettingsPage() {
+  const {
+    settings: [company, setCompany],
+    home: [home, setHome],
+    about: [about, setAbout],
+  } = useDemo();
+  const [section, setSection] = useState<(typeof sections)[number]>("Empresa");
+  return (
     <>
       <AdminIntro
-        title="Definições da Empresa"
-        description="Identidade da marca, logótipo, contactos e configuração geral (Dados Demo)."
-      />
-      <form className="stack settings-form" onSubmit={save} aria-busy={busy}>
-        <section className="panel stack">
-          <h2>Identidade & Logótipo</h2>
-          <div className="row brand-preview">
-            <span className="monogram">
-              {s.logo ? <img src={s.logo} alt="Logótipo local" /> : "EM"}
-            </span>
-            <div>
-              <strong>Monograma Provisório</strong>
-              <p>Imagem PNG, JPEG ou WebP para pré-visualização local.</p>
-            </div>
-          </div>
-          <div>
-            <label htmlFor="settings-logo">Substituir Logótipo</label>
-            <input
-              id="settings-logo"
-              aria-label="Substituir Logótipo"
-              name="logo"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-            />
-          </div>
-          <div className="two">
-            <div>
-              <label htmlFor="settings-name">Nome da Marca</label>
-              <input
-                id="settings-name"
-                aria-label="Nome da Marca"
-                name="name"
-                defaultValue={s.name}
-                required
-                maxLength={55}
-              />
-            </div>
-            <div>
-              <label htmlFor="settings-tagline">Subtítulo Editorial</label>
-              <input
-                id="settings-tagline"
-                aria-label="Subtítulo Editorial"
-                name="tagline"
-                defaultValue={s.tagline}
-                required
-                maxLength={100}
-              />
-            </div>
-          </div>
-        </section>
-        <section className="panel stack">
-          <h2>Contactos & Localização (Demo)</h2>
-          <div className="two">
-            <div>
-              <label htmlFor="settings-phone">Telefone</label>
-              <input
-                id="settings-phone"
-                aria-label="Telefone"
-                name="phone"
-                type="tel"
-                defaultValue={s.phone}
-                required
-                maxLength={30}
-              />
-            </div>
-            <div>
-              <label htmlFor="settings-email">E-mail de Orçamentos</label>
-              <input
-                id="settings-email"
-                aria-label="E-mail de Orçamentos"
-                name="email"
-                type="email"
-                defaultValue={s.email}
-                required
-                maxLength={100}
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="settings-location">Morada do Atelier</label>
-            <input
-              id="settings-location"
-              aria-label="Morada do Atelier"
-              name="location"
-              defaultValue={s.location}
-              required
-              maxLength={150}
-            />
-          </div>
-        </section>
-        <section className="panel stack">
-          <h2>Configuração Geral</h2>
-          <label className="check">
-            <input
-              name="highlight"
-              type="checkbox"
-              aria-label="Destacar o selo editorial de demonstração"
-              defaultChecked={s.highlight}
-            />{" "}
-            Destacar o selo editorial de demonstração
-          </label>
-          <p>Os avisos essenciais de demonstração nunca são removidos.</p>
-        </section>
-        <div className="row spread">
-          {notice && <output className="notice">{notice}</output>}
-          <button className="btn" disabled={busy}>
-            {busy ? "A preparar…" : "Guardar Definições (Demo)"}
+        title="Gestão de Conteúdos"
+        description="Edite o site e pré-visualize as alterações no mesmo separador."
+      >
+        <Link className="btn outline" to="/">
+          Ver site público
+        </Link>
+      </AdminIntro>
+      <nav className="filters content-sections" aria-label="Conteúdos a editar">
+        {sections.map((name) => (
+          <button
+            className="chip"
+            key={name}
+            type="button"
+            aria-pressed={section === name}
+            onClick={() => setSection(name)}
+          >
+            {name}
           </button>
-        </div>
-      </form>
+        ))}
+        <Link className="chip" to="/admin/servicos">
+          Serviços
+        </Link>
+        <Link className="chip" to="/admin/galeria">
+          Galeria
+        </Link>
+      </nav>
+      {section === "Empresa" && (
+        <ContentForm key="empresa" value={company} onApply={setCompany} groups={identityFields} />
+      )}
+      {section === "Contactos" && (
+        <ContentForm key="contactos" value={company} onApply={setCompany} groups={contactFields} />
+      )}
+      {section === "Página Inicial" && (
+        <>
+          <p className="content-sections">
+            A descrição institucional é editada em Empresa. Os botões mantêm as rotas do site.
+          </p>
+          <ContentForm key="inicio" value={home} onApply={setHome} groups={homeFields} />
+        </>
+      )}
+      {section === "Sobre Nós" && (
+        <ContentForm
+          key="sobre"
+          value={about}
+          onApply={setAbout}
+          groups={aboutFields}
+          photos={[
+            { name: "photo", label: "Substituir fotografia principal" },
+            { name: "detailPhoto", label: "Substituir fotografia complementar" },
+          ]}
+        />
+      )}
     </>
   );
 }
+const sections = ["Empresa", "Contactos", "Página Inicial", "Sobre Nós"] as const;

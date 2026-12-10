@@ -15,7 +15,7 @@ const iso = (d: Date) =>
 const add = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const monday = (d: Date) => add(d, -((d.getDay() + 6) % 7));
 export default function Calendar() {
-  const [base, setBase] = useState(new Date(2026, 11, 1));
+  const [base, setBase] = useState(new Date());
   const [mode, setMode] = useState<"month" | "week">("month");
   const [selected, setSelected] = useState("");
   const start =
@@ -55,7 +55,7 @@ export default function Calendar() {
     <>
       <AdminIntro
         title="Calendário de Eventos"
-        description="Agenda de montagens e eventos ilustrativos · vista mensal ou semanal."
+        description="Agenda de montagens e eventos · vista mensal ou semanal."
       />
       <section className="panel calendar-panel">
         <div className="calendar-toolbar">
@@ -161,7 +161,7 @@ export default function Calendar() {
             ))}
           </div>
         ) : (
-          <Empty>Não há eventos ilustrativos neste período.</Empty>
+          <Empty>Não há eventos neste período.</Empty>
         )}
       </section>
     </>

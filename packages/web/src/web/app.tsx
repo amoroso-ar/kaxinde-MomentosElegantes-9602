@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Link, Route, Switch, useLocation } from "wouter";
 import { AgentFeedback } from "@runablehq/website-runtime";
-import { DemoProvider } from "./config/demo";
+import { DemoProvider, useDemo } from "./config/demo";
 import { AdminShell, PageIntro, PublicShell } from "./components/shell";
 import Home from "./pages/home";
 const Services = lazy(() => import("./pages/public").then((m) => ({ default: m.Services })));
@@ -35,7 +35,7 @@ const names: Record<string, string> = {
   "/admin/calendario": "Calendário",
   "/admin/servicos": "Gestão de Serviços",
   "/admin/galeria": "Gestão de Galeria",
-  "/admin/definicoes": "Definições da Empresa",
+  "/admin/definicoes": "Gestão de Conteúdos",
 };
 class ErrorState extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false };
@@ -58,8 +58,13 @@ class ErrorState extends Component<{ children: ReactNode }, { error: boolean }> 
 }
 function Routes() {
   const [path] = useLocation();
+  const {
+    settings: [{ name }],
+  } = useDemo();
   useEffect(() => {
-    document.title = `${names[path] ?? "Página não encontrada"} — Elegant Moments`;
+    document.title = `${names[path] ?? "Página não encontrada"} — ${name}`;
+  }, [path, name]);
+  useEffect(() => {
     window.scrollTo(0, 0);
     document.getElementById("main")?.focus({ preventScroll: true });
   }, [path]);

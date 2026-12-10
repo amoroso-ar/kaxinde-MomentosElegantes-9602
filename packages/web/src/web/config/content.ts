@@ -1,143 +1,182 @@
-export const brand = {
-  name: "Elegant Moments",
-  caption: "Luanda · Atelier",
-  demo: "Demo Ilustrativo",
-  location: "Talatona, Luanda · Angola (localização ilustrativa)",
-  email: "atelier@example.invalid",
-  phone: "+244 9XX XXX XXX",
-  tagline: "Cenografia de Luxo & Arte Floral",
+export const brandAssets = {
+  headerLogo: "/brand/KAXINDE_logo_cabecalho_champagne.png",
+  fullLogo: "/brand/KAXINDE_logo_completo_champagne.png",
 };
+export const company = {
+  name: "KAXINDE Office & Decor",
+  tagline: "Decoração de Eventos & Arte Floral",
+  description:
+    "Da escolha da paleta à montagem, criamos ambientes que combinam flores, luz e mobiliário com o estilo da sua celebração.",
+  location: "Luena, Angola",
+  address: "Bairro Social",
+  phone: "+244 932 891 040",
+  whatsapp: "932 891 040",
+  email: "",
+  hours: "",
+  instagram: "",
+  facebook: "",
+  tiktok: "",
+};
+export const phoneLink = (value: string) => `tel:${value.replace(/[^+\d]/g, "")}`;
+export function whatsappLink(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return `https://wa.me/${digits.length === 9 ? `244${digits}` : digits}`;
+}
+export const socialLinks = (s: typeof company) =>
+  (
+    [
+      ["Instagram", s.instagram],
+      ["Facebook", s.facebook],
+      ["TikTok", s.tiktok],
+    ] as const
+  ).filter(([, url]) => /^https?:\/\//i.test(url));
 export const media = {
   hero: "/media/hero.webp",
-  mobile: "/media/hero-mobile.webp",
+  heroPoster: "/media/hero-video-poster.webp",
   centerpiece: "/media/centerpiece.webp",
   table: "/media/table.webp",
-  video: import.meta.env.VITE_HERO_VIDEO_URL as string | undefined,
+  video: "/videos/hero-cinematic.mp4",
 };
-export const services = [
+export type Service = {
+  id: string;
+  name: string;
+  event: string;
+  image: string;
+  intro: string;
+  description: string;
+  action: string;
+  price: number;
+  visible: boolean;
+};
+export const services: Service[] = [
   {
     id: "casamentos",
     name: "Casamentos",
     event: "Casamento",
     image: "wedding",
-    intro: "Arcos florais, iluminação cénica e mesas imperiais.",
+    intro: "Decoração da cerimónia à recepção.",
     description:
-      "Cenografia completa para cerimónia e copo-d’água: altares florais tridimensionais, mesas imperiais com cristais, iluminação quente e lounges de recepção.",
-    action: "Pedir Orçamento para Casamento",
-    price: 6000000,
+      "Desenhamos a entrada, o altar e a recepção como um conjunto. Coordenamos os arranjos florais, as mesas e a iluminação de acordo com a paleta e o espaço escolhidos.",
   },
   {
     id: "aniversarios",
     name: "Aniversários",
     event: "Aniversário",
     image: "birthday",
-    intro: "Jantares privados e celebrações marcantes.",
+    intro: "Mesas, fundos decorativos e detalhes à sua medida.",
     description:
-      "Jantares privados, celebrações de marcos e festas em residências ou salões com mesas em veludo champanhe, luz de velas e centros florais.",
-    action: "Pedir Orçamento para Aniversário",
-    price: 2500000,
+      "Para um jantar íntimo ou uma festa com muitos convidados, reunimos fundos decorativos, mesas e apontamentos florais num ambiente à medida da ocasião.",
   },
   {
     id: "noivados",
     name: "Noivados",
     event: "Noivado",
     image: "engagement",
-    intro: "Lounges intimistas com seda marfim e lanternas.",
+    intro: "Um ambiente intimista para celebrar a dois ou em família.",
     description:
-      "Ambientes intimistas para pedidos e festas de noivado com cortinados de seda marfim, arcos orgânicos 3D e lanternas de latão ao pôr-do-sol.",
-    action: "Pedir Orçamento para Noivado",
-    price: 2800000,
+      "Criamos cenários para pedidos e festas de noivado. Têxteis, flores e iluminação suave ajudam a definir o ambiente sem tirar o protagonismo ao momento.",
   },
   {
     id: "cha-de-bebe",
     name: "Chá de Bebé",
     event: "Chá de Bebé",
     image: "baby",
-    intro: "Nuvens florais delicadas e linho natural.",
+    intro: "Paletas suaves e composições delicadas.",
     description:
-      "Composição serena em bege suave, creme e ouro discreto, com nuvens florais delicadas, linhos naturais e cerâmica artesanal para receber com ternura.",
-    action: "Pedir Orçamento para Chá de Bebé",
-    price: 2100000,
+      "Pensamos a decoração a partir do tema da família, ligando a mesa principal, o fundo fotográfico e os centros de mesa com cores e materiais coerentes.",
   },
   {
     id: "corporativo",
-    name: "Eventos Corporativos",
-    event: "Evento Corporativo",
+    name: "Eventos Empresariais",
+    event: "Evento Empresarial",
     image: "corporate",
-    intro: "Galas, palcos arquitectónicos e lançamentos de marca.",
+    intro: "Recepções, jantares e lançamentos de marca.",
     description:
-      "Galas de prémios, jantares executivos e lançamentos de marca em Luanda com palcos arquitectónicos, monolitos florais e iluminação institucional.",
-    action: "Pedir Orçamento Corporativo",
-    price: 6500000,
+      "Adaptamos a decoração à identidade do evento, da área de boas-vindas às mesas e ao palco. Propomos soluções adequadas ao espaço e à circulação dos convidados.",
   },
   {
-    id: "personalizado",
-    name: "Decorações Personalizadas",
-    event: "Decoração Personalizada",
+    id: "igrejas",
+    name: "Decoração de Igrejas",
+    event: "Decoração de Igreja",
     image: "bespoke",
-    intro: "Cenografias 3D exclusivas à medida.",
+    intro: "Composições florais para entradas, corredores e altar.",
     description:
-      "Cenografias exclusivas sob encomenda: passarelas espelhadas, instalações suspensas 3D e ambientes temáticos criados de raiz para a sua visão.",
-    action: "Solicitar Projecto à Medida",
-    price: 4500000,
+      "Preparamos a decoração de cerimónias em igrejas respeitando a arquitectura do local, as orientações da comunidade e o carácter da celebração.",
   },
-];
+  {
+    id: "aluguer",
+    name: "Aluguer de Materiais",
+    event: "Aluguer de Materiais",
+    image: "table",
+    intro: "Peças decorativas para complementar o seu evento.",
+    description:
+      "Indique a data, o espaço e as peças de que precisa. Ajudamos a seleccionar materiais de decoração e confirmamos a disponibilidade sob consulta.",
+  },
+].map((service) => ({ ...service, price: 0, visible: true, action: "Solicitar Orçamento" }));
 export const image = (name: string) => `/media/${name}.webp`;
 export type GalleryItem = {
   id: string;
   title: string;
   category: string;
   image: string;
+  description: string;
   featured: boolean;
 };
 export const gallery: GalleryItem[] = [
   {
     id: "salao",
-    title: "Salão Imperial & Lustre Floral 3D",
-    category: "casamentos",
+    title: "Salão com lustres florais",
+    category: "Casamentos",
     image: media.hero,
+    description: "Flores suspensas e luz quente para enquadrar uma recepção.",
     featured: true,
   },
   {
     id: "mesa",
-    title: "Mesa Posta Champanhe",
-    category: "casamentos",
+    title: "Mesa posta em champanhe",
+    category: "Casamentos",
     image: media.table,
+    description: "Tons neutros, dourado discreto e texturas sobrepostas.",
     featured: true,
   },
   {
     id: "lounge",
-    title: "Lounge Seda Marfim",
-    category: "noivados",
+    title: "Lounge em tons de marfim",
+    category: "Noivados",
     image: image("engagement"),
+    description: "Tecidos claros e iluminação suave para um ambiente intimista.",
     featured: false,
   },
   {
     id: "jantar",
-    title: "Jantar à Luz de Velas",
-    category: "aniversarios",
+    title: "Jantar à luz de velas",
+    category: "Aniversários",
     image: image("birthday"),
+    description: "Uma paleta quente e centros de mesa que convidam a ficar.",
     featured: false,
   },
   {
     id: "gala",
-    title: "Gala Institucional",
-    category: "corporativo",
+    title: "Recepção de gala",
+    category: "Eventos Empresariais",
     image: image("corporate"),
+    description: "Linhas simétricas e iluminação cénica numa composição formal.",
     featured: false,
   },
   {
     id: "passarela",
-    title: "Passarela Espelhada & Nuvens Florais",
-    category: "personalizado",
+    title: "Passarela espelhada e flores suspensas",
+    category: "Casamentos",
     image: image("bespoke"),
+    description: "Reflexos e volumes florais dão profundidade ao percurso.",
     featured: true,
   },
   {
     id: "conservatorio",
-    title: "Conservatório Marfim & Linho",
-    category: "cha-de-bebe",
+    title: "Marfim e linho",
+    category: "Chá de Bebé",
     image: image("baby"),
+    description: "Têxteis naturais e tons suaves para uma celebração em família.",
     featured: false,
   },
 ];
@@ -148,49 +187,73 @@ export const budgets = [
   "Acima de 12.000.000 Kz",
 ];
 export const home = {
-  titles: [
-    "Cenografia de eventos onde a luz, o volume e a flor ganham alma.",
-    "Eventos com atmosfera cinematográfica.",
-    "Eventos onde a luz e a flor ganham alma.",
-  ],
-  descriptions: [
-    "Criamos atmosferas imersivas para casamentos, celebrações privadas e galas corporativas em Angola, unindo arquitectura espacial 3D e arranjos florais românticos.",
-    "Casamentos, celebrações e galas em Angola com composição espacial tridimensional.",
-    "Decoração imersiva para casamentos, celebrações e galas em Angola.",
-  ],
-  atelier:
-    "Na Elegant Moments, cada evento nasce de um estudo tridimensional do espaço. Trabalhamos texturas nobres, florais orgânicos e iluminação dramática para transformar salões, jardins e residências privadas.",
-  steps: [
-    ["Briefing & Visita", "Ouvimos a sua visão e avaliamos as dimensões do espaço."],
-    ["Direcção & 3D", "Apresentamos paleta, selecção floral e composição espacial tridimensional."],
-    ["Produção Atelier", "Estruturas sob medida, têxteis, peças de latão e curadoria floral."],
-    ["Montagem Cénica", "Montagem no local e afinação final de iluminação."],
-  ],
-  scenarios: [
-    [
-      "Casamento intimista",
-      "Um salão em Talatona imaginado com velas, lustres florais suspensos e tons de marfim.",
-    ],
-    [
-      "Gala institucional",
-      "Uma recepção corporativa imaginada com iluminação em âmbar, linhas arquitectónicas e mesas em champanhe.",
-    ],
-  ],
+  heroKicker: "Cenografia de Eventos · Arte Floral",
+  heroTitle: "Decoração que dá vida ao seu evento.",
+  heroText: "Criamos ambientes para celebrações privadas, cerimónias e encontros empresariais.",
+  quoteButton: "Solicitar Orçamento",
+  galleryButton: "Galeria",
+  atelierKicker: "O Nosso Atelier",
+  atelierTitle: "Flores, luz e materiais pensados em conjunto.",
+  atelierButton: "Conhecer o atelier",
+  servicesKicker: "Especialidades",
+  servicesTitle: "Serviços de Decoração",
+  servicesButton: "Ver todos os serviços",
+  galleryKicker: "Galeria de Inspiração",
+  galleryTitle: "Composições seleccionadas",
+  galleryText: "Referências visuais para planear o seu evento.",
+  galleryMoreButton: "Abrir galeria completa",
+  methodKicker: "Método de Trabalho",
+  methodTitle: "Do primeiro encontro à montagem.",
+  step1Title: "Conversa inicial",
+  step1Text:
+    "Ouvimos a sua ideia e reunimos as informações sobre a data, o espaço e os convidados.",
+  step2Title: "Direcção artística",
+  step2Text: "Propomos uma paleta, materiais e a disposição dos elementos no espaço.",
+  step3Title: "Preparação",
+  step3Text: "Coordenamos as peças, os materiais e os arranjos previstos na proposta.",
+  step4Title: "Montagem",
+  step4Text: "Instalamos a decoração no local e afinamos os últimos pormenores.",
+  ideasKicker: "Ideias de Decoração",
+  ideasTitle: "Duas formas de criar ambiente",
+  idea1Title: "Casamento intimista",
+  idea1Text:
+    "Velas, flores em tons marfim e luz suave podem aproximar os convidados à volta de uma mesa comprida.",
+  idea2Title: "Recepção empresarial",
+  idea2Text:
+    "Uma entrada bem iluminada e arranjos de linhas simples ajudam a receber os convidados sem desviar a atenção da marca.",
+  finalKicker: "Proposta Personalizada",
+  finalTitle: "Vamos conversar sobre o seu próximo evento?",
+  finalText: "Partilhe a data, o local e o tipo de decoração que procura.",
+  finalButton: "Pedir Orçamento Personalizado",
 };
 export const about = {
+  kicker: "O Nosso Atelier",
+  title: "Decoração pensada para o seu espaço.",
   intro:
-    "O atelier propõe uma abordagem em que a luz, a composição espacial e a arte floral são pensadas em conjunto. Luanda, Angola, inspira a nossa linguagem de cenografia.",
-  pillars: [
-    ["Missão", "Criar atmosferas que expressem a intenção de cada celebração."],
-    ["Valores", "Sensibilidade estética, rigor de produção e respeito pelo espaço."],
-    ["Abordagem 3D", "Visualizar volumes, materiais e luz antes da montagem."],
-  ],
+    "Começamos por ouvir o que pretende e perceber como o espaço vai ser usado. A proposta nasce daí: definimos o que destacar, que materiais usar e como ligar cada zona do evento.",
+  photo: media.centerpiece,
+  photoCaption: "Inspiração floral: tons marfim e latão.",
+  missionTitle: "Missão",
+  mission: "Dar forma à intenção de cada celebração através da decoração.",
+  valuesTitle: "Valores",
+  values: "Cuidado no atendimento, rigor na montagem e respeito pelo espaço.",
+  approachTitle: "Abordagem",
+  approach: "Definir a composição e a luz antes de iniciar a montagem.",
+  detailKicker: "Materiais & Pormenores",
+  detailTitle: "Os detalhes ajudam a unir o espaço.",
+  detail:
+    "Escolhemos têxteis, flores e acabamentos em função da luz, das dimensões do local e da circulação dos convidados.",
+  detailPhoto: media.table,
+  detailPhotoCaption: "Inspiração para uma mesa em tons quentes.",
 };
-export const hours = [
-  ["Segunda a Sexta", "09:00 – 18:00"],
-  ["Sábados (por marcação)", "10:00 – 14:00"],
-  ["Domingos", "Montagens de Eventos"],
-];
+export type SiteContent = {
+  settings: typeof company;
+  services: Service[];
+  gallery: GalleryItem[];
+  home: typeof home;
+  about: typeof about;
+};
+export const initialContent: SiteContent = { settings: company, services, gallery, home, about };
 export const states = ["Novo", "Em Análise", "Confirmado", "Arquivado"] as const;
 export type Status = (typeof states)[number];
 export type Request = {
@@ -203,73 +266,7 @@ export type Request = {
   status: Status;
   notes: string;
 };
-export const requests: Request[] = [
-  {
-    id: "EM-2026-084",
-    name: "Kiala & Soraia",
-    category: "Casamento",
-    date: "2027-02-14",
-    guests: 220,
-    place: "Talatona, Luanda",
-    status: "Em Análise",
-    notes: "Paleta champanhe e marfim, lustre floral sobre a mesa dos noivos e iluminação quente.",
-  },
-  {
-    id: "EM-2026-085",
-    name: "Empresa Horizonte",
-    category: "Corporativo",
-    date: "2026-12-19",
-    guests: 240,
-    place: "Luanda",
-    status: "Confirmado",
-    notes: "Cenografia em tons quentes e palco discreto.",
-  },
-  {
-    id: "EM-2026-086",
-    name: "Mónica Tavares",
-    category: "Aniversário",
-    date: "2027-01-08",
-    guests: 45,
-    place: "Luanda",
-    status: "Novo",
-    notes: "Jantar intimista.",
-  },
-  {
-    id: "EM-2026-087",
-    name: "Tchissola & Mauro",
-    category: "Noivado",
-    date: "2026-12-05",
-    guests: 65,
-    place: "Miramar, Luanda",
-    status: "Confirmado",
-    notes: "Lounge com linho marfim.",
-  },
-];
-export const setupEvents = [
-  {
-    date: "2026-12-05",
-    title: "Noivado Tchissola & Mauro",
-    detail: "Montagem às 11:00 · Miramar, Luanda",
-    status: "Confirmado",
-  },
-  {
-    date: "2026-12-12",
-    title: "Chá de Bebé Família Neto",
-    detail: "Montagem às 09:30 · Talatona",
-    status: "Em Análise",
-  },
-  {
-    date: "2026-12-19",
-    title: "Gala Anual Corporativa",
-    detail: "Montagem às 08:00 · Luanda · 240 convidados",
-    status: "Confirmado",
-  },
-];
-export const activity = [
-  "Orçamento #EM-084 revisto na demonstração.",
-  "Pré-visualização de imagens na categoria Casamentos.",
-  "Visita técnica fictícia em Talatona.",
-];
+export const requests: Request[] = [];
+export const setupEvents: { date: string; title: string; detail: string; status: Status }[] = [];
 export const asDate = (iso: string) => iso.split("-").reverse().join("/");
-export const categoryName = (id: string) => services.find((s) => s.id === id)?.name ?? "Decoração";
 export const money = (value: number) => `${new Intl.NumberFormat("pt-AO").format(value)} Kz`;

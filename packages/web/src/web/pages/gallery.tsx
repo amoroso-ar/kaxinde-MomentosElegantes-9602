@@ -1,19 +1,18 @@
 import { useRef, useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { Empty, PageIntro } from "../components/shell";
-import { categoryName } from "../config/content";
 import { useDemo } from "../config/demo";
 export default function Gallery() {
   const {
     gallery: [list],
-    services: [services],
   } = useDemo();
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState("");
   const [index, setIndex] = useState(0);
   const [opened, setOpened] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const items = list.filter((g) => category === "all" || g.category === category);
+  const categories = [...new Set(list.map((item) => item.category))];
+  const items = list.filter((g) => category === "" || g.category === category);
   const current = items[index];
   useEffect(() => {
     const el = dialog.current;
@@ -33,13 +32,13 @@ export default function Gallery() {
   };
   return (
     <>
-      <PageIntro tag="Portefólio Visual · Demo" title="Galeria de Cenografias">
-        As fotografias representam composições ilustrativas criadas como referência estética. Não
-        são registos de trabalhos realizados.
+      <PageIntro tag="Galeria de Inspiração" title="Galeria de Cenografias">
+        Fotografias de referência para escolher ambientes, materiais e paletas. Não são registos de
+        trabalhos realizados pela KAXINDE.
       </PageIntro>
-      <section className="wrap section gallery-section" aria-label="Projectos ilustrativos">
+      <section className="wrap section gallery-section" aria-label="Referências de decoração">
         <div className="filters" aria-label="Filtrar por categoria">
-          {[["all", "Todos"], ...services.map((s) => [s.id, s.name])].map(([id, label]) => (
+          {[["", "Todos"], ...categories.map((name) => [name, name])].map(([id, label]) => (
             <button
               className="chip"
               key={id}
@@ -68,7 +67,7 @@ export default function Gallery() {
             >
               <img src={g.image} alt="" loading={i < 3 ? "eager" : "lazy"} />
               <span className="gallery-caption">
-                <span className="eyebrow">Demo · {categoryName(g.category)}</span>
+                <span className="eyebrow">{g.category}</span>
                 <strong>{g.title}</strong>
               </span>
               <span className="zoom">
@@ -112,7 +111,13 @@ export default function Gallery() {
                 <strong>{current.title}</strong>
                 <br />
                 <span>
-                  Projecto Ilustrativo (Demo) · {index + 1}/{items.length}
+                  {current.description && (
+                    <>
+                      {current.description}
+                      <br />
+                    </>
+                  )}
+                  {current.category} · {index + 1}/{items.length}
                 </span>
               </p>
               <button

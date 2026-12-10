@@ -1,10 +1,11 @@
-const CACHE = "elegant-moments-2026-11-v1";
+const CACHE = "kaxinde-2026-12-v3";
 const OFFLINE = "/offline.html";
 const STATIC = [
   OFFLINE,
   "/manifest.webmanifest",
-  "/icons/em-192.png",
-  "/icons/em-512.png",
+  "/icons/kaxinde-install.svg",
+  "/brand/KAXINDE_logo_cabecalho_champagne.png",
+  "/brand/KAXINDE_logo_completo_champagne.png",
   "/fonts/playfair.woff2",
   "/fonts/raleway.woff2",
   "/fonts/red-hat-mono.woff2",
@@ -25,7 +26,9 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith("elegant-moments-") && k !== CACHE)
+            .filter(
+              (k) => (k.startsWith("elegant-moments-") || k.startsWith("kaxinde-")) && k !== CACHE,
+            )
             .map((k) => caches.delete(k)),
         ),
       )

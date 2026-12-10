@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useSearch } from "wouter";
 import { CircleCheck, Send } from "lucide-react";
-import { budgets } from "../config/content";
+import { budgets, whatsappLink } from "../config/content";
 import { useDemo } from "../config/demo";
 const fields = {
   name: "Nome completo",
@@ -15,8 +15,10 @@ type Field = keyof typeof fields;
 export default function Quote() {
   const query = new URLSearchParams(useSearch());
   const {
-    services: [services],
+    services: [list],
+    settings: [company],
   } = useDemo();
+  const services = list.filter((service) => service.visible);
   const preset = query.get("servico");
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
@@ -82,14 +84,17 @@ export default function Quote() {
         <p className="eyebrow">Proposta Personalizada</p>
         <h1>Solicitar Orçamento</h1>
         <p>
-          Conte-nos sobre a sua celebração e explore como seria pedir uma proposta de cenografia em
-          Luanda.
+          Prepare os detalhes da sua celebração. Para pedir uma proposta, contacte-nos directamente.
         </p>
+        {company.whatsapp && (
+          <a className="text-link" href={whatsappLink(company.whatsapp)}>
+            Contactar pelo WhatsApp
+          </a>
+        )}
         <div className="scope">
           <strong>Nota de Âmbito</strong>
           <p>
-            Orçamentos exclusivamente para decoração espacial, cenografia 3D, iluminação e arranjos
-            florais de ambiente.
+            Decoração de eventos, iluminação, arranjos florais de ambiente e aluguer de materiais.
           </p>
         </div>
       </aside>
@@ -100,7 +105,6 @@ export default function Quote() {
             Simulação concluída
           </h2>
           <p>O formulário foi validado neste dispositivo. Nenhum pedido foi enviado ou guardado.</p>
-          <span className="pill">Referência ilustrativa · #EM-2026-084</span>
           <button className="btn" onClick={() => setState("idle")}>
             Fazer novo pedido
           </button>
@@ -151,7 +155,13 @@ export default function Quote() {
           </div>
           <div>
             {label("place")}
-            <input {...attrs("place")} maxLength={140} placeholder="Ex.: Talatona, Luanda" />
+            <input
+              {...attrs("place")}
+              maxLength={140}
+              placeholder={
+                company.location ? `Ex.: ${company.location}` : "Ex.: Bairro e município"
+              }
+            />
             {problem("place")}
           </div>
           <div>
@@ -160,15 +170,11 @@ export default function Quote() {
             {problem("guests")}
           </div>
           <div className="full">
-            <label htmlFor="budget">Orçamento estimado (opcional · valores Demo)</label>
-            <select
-              id="budget"
-              aria-label="Orçamento estimado (opcional · valores Demo)"
-              name="budget"
-            >
+            <label htmlFor="budget">Orçamento estimado (opcional)</label>
+            <select id="budget" aria-label="Orçamento estimado (opcional)" name="budget">
               <option>Prefiro aguardar proposta</option>
               {budgets.map((b) => (
-                <option key={b}>{b} (Demo)</option>
+                <option key={b}>{b}</option>
               ))}
             </select>
           </div>
@@ -189,7 +195,7 @@ export default function Quote() {
             </p>
           )}
           <div className="full form-bottom">
-            <small>Demonstração local. Não introduza dados pessoais reais.</small>
+            <small>Este formulário não envia pedidos. Não introduza dados pessoais reais.</small>
             <button className="btn" type="submit" disabled={state === "busy"}>
               {state === "busy" ? "A validar…" : "Simular Pedido"} <Send size={16} />
             </button>

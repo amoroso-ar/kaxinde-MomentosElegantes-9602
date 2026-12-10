@@ -596,3 +596,14 @@
 .editor :is(input, select, textarea) {
   scroll-margin-block: 85px;
 }
+
+.session-notice {
+  margin: 0 0 18px;
+}
+.content-sections {
+  margin-bottom: 16px;
+}
+.content-sections a.chip {
+  display: inline-flex;
+  align-items: center;
+}

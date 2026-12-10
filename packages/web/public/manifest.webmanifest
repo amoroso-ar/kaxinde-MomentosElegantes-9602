@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Elegant Moments — Atelier de Cenografia",
-  "short_name": "Elegant Moments",
-  "description": "Cenografia e decoração floral para eventos em Angola · Demo",
+  "name": "KAXINDE Office & Decor",
+  "short_name": "KAXINDE Office & Decor",
+  "description": "Cenografia e decoração floral para eventos em Luena, Angola",
   "lang": "pt-AO",
   "scope": "/",
   "start_url": "/",
@@ -10,12 +10,11 @@
   "background_color": "#FDF9F3",
   "theme_color": "#FDF9F3",
   "icons": [
-    { "src": "/icons/em-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     {
-      "src": "/icons/em-512.png",
+      "src": "/icons/kaxinde-install.svg",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }

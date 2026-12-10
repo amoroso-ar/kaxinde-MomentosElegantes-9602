@@ -1,7 +1,0 @@
-- [x] Auditar ZIP, README, 17 HTML, sistema de design e URLs de imagem; obter aprovação do plano e das imagens ilustrativas.
-- [x] Converter referências em rotas React, navegação app-like, formulários e admin em memória.
-- [x] Criar imagens locais, 3D real com fallback, Hero configurável e PWA de produção.
-- [x] Corrigir sobreposição na navegação, testar 168 combinações e rever capturas a 390/820/1440 px.
-- [x] Executar lint, typecheck e build, verificar PWA e testar o leitor com MP4 técnico excluído da entrega.
-- [x] Consolidar relatório e evidências.
-- Filme final do Hero dependente de aprovação separada do plano de filmagem.

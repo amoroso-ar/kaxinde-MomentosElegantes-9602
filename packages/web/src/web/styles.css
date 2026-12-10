@@ -472,28 +472,33 @@ main {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
   z-index: -2;
+  pointer-events: none;
 }
-.hero-media img {
-  width: 100%;
-  height: 100%;
+.hero-media {
   object-fit: cover;
+  object-position: 50% 47%;
+}
+.hero-video {
+  z-index: -3;
+}
+.hero-poster.is-hidden {
+  visibility: hidden;
 }
 .hero-scrim {
-  background: linear-gradient(95deg, #170e08b8, #170e08a0 55%, #170e087c);
+  background: linear-gradient(95deg, #170e08c9 0%, #170e089c 40%, #170e081c 79%);
   z-index: -1;
 }
 .hero-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 32px;
-  align-items: center;
-  padding-block: 64px;
+  padding-block: 72px;
+}
+.hero-copy {
+  max-width: 680px;
+  overflow-wrap: anywhere;
 }
 .hero h1 {
-  max-width: 680px;
-  font-size: clamp(42px, 4.5vw, 56px);
+  max-width: 15ch;
+  font-size: clamp(46px, 5.6vw, 76px);
   letter-spacing: -0.018em;
   line-height: 1.11;
 }
@@ -527,89 +532,6 @@ main {
 .hero-actions .btn {
   padding-inline: 28px;
   min-height: 49px;
-}
-.video-toggle {
-  position: absolute;
-  z-index: 1;
-  right: 16px;
-  bottom: 16px;
-}
-.hero-study {
-  max-width: 448px;
-  width: 100%;
-  justify-self: end;
-}
-.mobile-study {
-  display: none;
-}
-.floral-card {
-  color: var(--ink);
-  background: #fffdf9f7;
-  border: 1px solid #c5a05983;
-  border-radius: 4px;
-  padding: 15px;
-  box-shadow: 0 14px 44px #160b0737;
-  min-width: 0;
-}
-.floral-stage {
-  position: relative;
-  overflow: hidden;
-  border-radius: 3px;
-  aspect-ratio: 4/3;
-  background: var(--champagne);
-}
-.floral-stage > img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 50%;
-}
-.scene-host,
-.scene-host canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.floral-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 13px;
-}
-.floral-caption .eyebrow {
-  margin-bottom: 4px;
-}
-.floral-caption h2 {
-  font-size: clamp(19px, 2vw, 25px);
-}
-.floral-caption h2 + p {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 5px;
-}
-.floral-toggle {
-  background: var(--low);
-  color: var(--espresso);
-  border: 1px solid var(--line);
-}
-.scene-control,
-.scene-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  margin-top: 10px;
-  font-size: 11px;
-}
-.scene-control input {
-  padding: 0;
-  height: 28px;
-  min-width: 0;
-  min-height: 0;
-  accent-color: var(--espresso);
 }
 .atelier,
 .editorial {
@@ -1001,7 +923,7 @@ body:has(dialog[open]) {
 .form-grid .full {
   grid-column: 1/-1;
 }
-label:not(.check, .scene-control) {
+label:not(.check) {
   display: block;
   font-size: 14px;
   margin-bottom: 5px;
@@ -1132,16 +1054,15 @@ select[aria-invalid="true"] {
   }
   .hero {
     min-height: 540px;
-    align-items: end;
   }
   .hero-inner {
-    padding-block: 32px;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-    align-items: end;
-    gap: 20px;
+    padding-block: 42px;
+  }
+  .hero-scrim {
+    background: linear-gradient(95deg, #170e08cc, #170e089e 55%, #170e084d);
   }
   .hero h1 {
-    font-size: clamp(33px, 5.45vw, 44px);
+    font-size: clamp(39px, 6.2vw, 55px);
   }
   .hero-kicker {
     background: transparent;
@@ -1162,15 +1083,6 @@ select[aria-invalid="true"] {
   .hero-actions .btn {
     padding-inline: 16px;
   }
-  .floral-card {
-    padding: 9px;
-  }
-  .floral-stage {
-    aspect-ratio: 1;
-  }
-  .floral-caption .eyebrow {
-    font-size: 10px;
-  }
   .home-services {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1189,19 +1101,6 @@ select[aria-invalid="true"] {
   .quote-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
-  .hero + .mobile-study + .atelier {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-  }
-  .hero + .mobile-study + .atelier > img,
-  .atelier-stats {
-    display: none;
-  }
-  .hero + .mobile-study + .atelier {
-    display: none;
-  }
 }
 @media (max-width: 767px) {
   .mobile-only {
@@ -1215,6 +1114,7 @@ select[aria-invalid="true"] {
   }
   .hero {
     min-height: 480px;
+    align-items: end;
   }
   .hero-inner {
     display: block;
@@ -1227,9 +1127,6 @@ select[aria-invalid="true"] {
   .hero-desc {
     max-width: 36ch;
   }
-  .hero-study {
-    display: none;
-  }
   .hero-kicker {
     margin-bottom: 11px;
   }
@@ -1241,22 +1138,11 @@ select[aria-invalid="true"] {
   .hero-actions .gold svg {
     width: 15px;
   }
+  .hero-media {
+    object-position: 55% 48%;
+  }
   .hero-scrim {
-    background: linear-gradient(0deg, #1b100ce9, #1b100c55);
-  }
-  .mobile-study {
-    display: block;
-    padding-top: 20px;
-    padding-bottom: 6px;
-  }
-  .mobile-study .floral-stage {
-    aspect-ratio: 16/10;
-  }
-  .mobile-study .floral-caption {
-    padding: 11px 4px 4px;
-  }
-  .mobile-study .floral-card {
-    box-shadow: var(--shadow);
+    background: linear-gradient(0deg, #1b100ce8, #1b100cae 55%, #1b100c38);
   }
   .home-services .tile-noivados {
     display: none;
@@ -1377,9 +1263,6 @@ select[aria-invalid="true"] {
   .gallery-caption strong {
     font-size: 16px;
   }
-  .scene-control {
-    flex-wrap: wrap;
-  }
   .contact-grid .panel h2 {
     overflow-wrap: anywhere;
   }
@@ -1394,17 +1277,6 @@ select[aria-invalid="true"] {
   }
 }
 
-.floral-toggle {
-  width: auto;
-  flex: 0 0 auto;
-  min-height: 44px;
-  padding: 5px 8px;
-  gap: 2px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.05;
-}
-
 .platform-credit {
   margin-top: 18px;
 }
@@ -1415,12 +1287,44 @@ select[aria-invalid="true"] {
   z-index: 0 !important;
   min-height: 44px;
 }
-.scene-host {
-  margin: 0;
-}
 output.wrap,
 output.empty,
-output.notice,
-output.scene-status {
+output.notice {
   display: block;
+}
+
+.brand-logo {
+  display: block;
+  width: min(154px, 100%);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  margin-block: -16px;
+}
+.brand-full .brand-logo {
+  width: 148px;
+  margin-block: 0;
+}
+.editorial .about-brand-logo {
+  display: block;
+  width: min(148px, 100%);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  margin-bottom: 16px;
+}
+.login-story .brand {
+  background: var(--ivory);
+  width: fit-content;
+  padding-inline: 9px;
+  border-radius: 4px;
+}
+
+.contact-hours {
+  white-space: pre-line;
+}
+.contact-socials {
+  flex-wrap: wrap;
 }

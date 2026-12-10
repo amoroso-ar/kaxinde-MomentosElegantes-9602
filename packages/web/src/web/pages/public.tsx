@@ -1,32 +1,32 @@
 import { Link } from "wouter";
-import { ArrowRight, Clock3, Mail, MapPin, Phone, Sparkles } from "lucide-react";
-import { PageIntro } from "../components/shell";
-import { about, hours, image, media } from "../config/content";
+import { ArrowRight, Clock3, Mail, MapPin, MessageCircle, Phone, Sparkles } from "lucide-react";
+import { Empty, PageIntro } from "../components/shell";
+import { brandAssets, image, phoneLink, socialLinks, whatsappLink } from "../config/content";
 import { useDemo } from "../config/demo";
+
 export function Services() {
   const {
-    services: [list],
+    services: [services],
   } = useDemo();
+  const list = services.filter((service) => service.visible);
   return (
     <>
-      <PageIntro
-        tag="Curadoria & Cenografia"
-        title="Seis categorias desenhadas para celebrar com distinção."
-      >
-        Concentramo-nos em arquitectura espacial, iluminação cénica, mobiliário e arte floral para
-        eventos. Cada projecto é orçamentado à medida.
+      <PageIntro tag="Decoração & Cenografia" title="Serviços para celebrar e receber">
+        Da cerimónia à recepção, coordenamos flores, luz, mobiliário e materiais de decoração. Cada
+        proposta é ajustada ao espaço e à ocasião.
       </PageIntro>
       <section className="wrap section service-list" aria-label="Categorias">
+        {!list.length && <Empty>De momento, não há serviços listados.</Empty>}
         <div className="service-grid">
           {list.map((s, i) => (
             <article className="service-tile" key={s.id}>
               <img
                 src={image(s.image)}
-                alt={`Cenografia ilustrativa: ${s.name}`}
+                alt={`Referência de decoração para ${s.name.toLowerCase()}`}
                 loading={i < 3 ? "eager" : "lazy"}
               />
               <div>
-                <p className="eyebrow">Categoria {String(i + 1).padStart(2, "0")} · Demo</p>
+                <p className="eyebrow">Categoria {String(i + 1).padStart(2, "0")}</p>
                 <h2>{s.name}</h2>
                 <p>{s.description}</p>
                 <Link className="text-link" to={`/orcamento?servico=${s.id}`}>
@@ -41,46 +41,53 @@ export function Services() {
   );
 }
 export function About() {
+  const {
+    about: [about],
+    settings: [company],
+  } = useDemo();
   return (
     <>
       <section className="wrap section editorial">
         <div>
-          <p className="eyebrow">O Nosso Atelier · Demo</p>
-          <h1>Arquitectura efémera desenhada com sensibilidade e rigor.</h1>
+          <img
+            className="about-brand-logo"
+            src={brandAssets.fullLogo}
+            width={1536}
+            height={1024}
+            alt={company.name}
+          />
+          <p className="eyebrow">{about.kicker}</p>
+          <h1>{about.title}</h1>
           <p>{about.intro}</p>
+          <p>{company.description}</p>
           <Link className="btn" to="/servicos">
             Explorar Serviços <ArrowRight size={17} />
           </Link>
         </div>
         <figure>
-          <img src={media.centerpiece} alt="Estudo floral ilustrativo do atelier" />
-          <figcaption>Composição floral ilustrativa · Demo</figcaption>
+          <img src={about.photo} alt={about.photoCaption} />
+          <figcaption>{about.photoCaption}</figcaption>
         </figure>
       </section>
       <section className="section tonal">
         <div className="wrap about-pillars">
-          {about.pillars.map(([title, text]) => (
-            <article className="panel" key={title}>
-              <h2>
-                {title} <small>(Demo)</small>
-              </h2>
-              <p>{text}</p>
+          {(["mission", "values", "approach"] as const).map((key) => (
+            <article className="panel" key={key}>
+              <h2>{about[`${key}Title`]}</h2>
+              <p>{about[key]}</p>
             </article>
           ))}
         </div>
       </section>
       <section className="wrap section editorial editorial-reverse">
         <figure>
-          <img src={media.table} alt="Mesa posta com talheres dourados" loading="lazy" />
-          <figcaption>Referência estética · Demo</figcaption>
+          <img src={about.detailPhoto} alt={about.detailPhotoCaption} loading="lazy" />
+          <figcaption>{about.detailPhotoCaption}</figcaption>
         </figure>
         <div>
-          <p className="eyebrow">Materiais & Pormenores</p>
-          <h2>Cada tecido, cristal e haste floral é seleccionado em conjunto.</h2>
-          <p>
-            As texturas e as cores são estudadas com a iluminação e os volumes do espaço para criar
-            uma composição coerente.
-          </p>
+          <p className="eyebrow">{about.detailKicker}</p>
+          <h2>{about.detailTitle}</h2>
+          <p>{about.detail}</p>
           <Link className="text-link" to="/galeria">
             Ver composições <ArrowRight size={17} />
           </Link>
@@ -93,11 +100,11 @@ export function Contact() {
   const {
     settings: [s],
   } = useDemo();
+  const socials = socialLinks(s);
   return (
     <>
-      <PageIntro tag="Atendimento · Demo" title="Contactos & Atelier">
-        Dados ilustrativos de atendimento e visitas ao atelier em Luanda. Nesta fase não existem
-        canais de contacto activos.
+      <PageIntro tag="Atendimento" title="Contactos & Atelier">
+        Fale com a {s.name} para planear a decoração do seu evento.
       </PageIntro>
       <div className="wrap section contact-grid">
         <section className="panel contact-main">
@@ -106,45 +113,74 @@ export function Contact() {
           </p>
           <h2>Converse com o atelier</h2>
           <p>
-            Prepare as suas referências, a data e o local do evento. Pode experimentar o formulário
-            de orçamento sem enviar qualquer informação.
+            Partilhe a data, o local e o tipo de evento. Se tiver referências de decoração,
+            inclua-as na conversa.
           </p>
           <Link className="btn" to="/orcamento">
-            Experimentar orçamento <ArrowRight size={17} />
+            Solicitar Orçamento <ArrowRight size={17} />
           </Link>
           <dl>
-            <div>
-              <dt>
-                <Phone size={16} /> Telefone (Demo)
-              </dt>
-              <dd>{s.phone}</dd>
-            </div>
-            <div>
-              <dt>
-                <Mail size={16} /> Correio Electrónico (Demo)
-              </dt>
-              <dd>{s.email}</dd>
-            </div>
+            {s.phone && (
+              <div>
+                <dt>
+                  <Phone size={16} /> Telefone
+                </dt>
+                <dd>
+                  <a href={phoneLink(s.phone)}>{s.phone}</a>
+                </dd>
+              </div>
+            )}
+            {s.whatsapp && (
+              <div>
+                <dt>
+                  <MessageCircle size={16} /> WhatsApp
+                </dt>
+                <dd>
+                  <a href={whatsappLink(s.whatsapp)}>{s.whatsapp}</a>
+                </dd>
+              </div>
+            )}
+            {s.email && (
+              <div>
+                <dt>
+                  <Mail size={16} /> Correio Electrónico
+                </dt>
+                <dd>
+                  <a href={`mailto:${s.email}`}>{s.email}</a>
+                </dd>
+              </div>
+            )}
           </dl>
         </section>
         <div className="stack">
           <section className="panel">
             <MapPin size={23} />
-            <h2>Morada do Atelier (Demo)</h2>
-            <p>{s.location}</p>
+            <h2>Morada do Atelier</h2>
+            <p>
+              {s.address}
+              <br />
+              {s.location}
+            </p>
           </section>
-          <section className="panel">
-            <Clock3 size={23} />
-            <h2>Horário de Atendimento (Demo)</h2>
-            <dl className="hours">
-              {hours.map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          {s.hours && (
+            <section className="panel">
+              <Clock3 size={23} />
+              <h2>Horário de Atendimento</h2>
+              <p className="contact-hours">{s.hours}</p>
+            </section>
+          )}
+          {socials.length > 0 && (
+            <section className="panel">
+              <h2>Redes Sociais</h2>
+              <div className="row contact-socials">
+                {socials.map(([network, url]) => (
+                  <a className="text-link" href={url} key={network}>
+                    {network}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </>

@@ -1,77 +1,141 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, Box, Pause, Play } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { Link } from "wouter";
-import { home, image, media } from "../config/content";
+import { image, media } from "../config/content";
 import { useDemo } from "../config/demo";
-import Floral from "../features/floral-card";
 function HeroMedia() {
+  const poster = useRef<HTMLImageElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const [enabled, setEnabled] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [posterReady, setPosterReady] = useState(false);
+  const [hasFrame, setHasFrame] = useState(false);
   const [failed, setFailed] = useState(false);
+  const attachVideo = useCallback((player: HTMLVideoElement | null) => {
+    video.current = player;
+    if (player) {
+      // React's muted prop sets the live property, not the HTML attribute.
+      player.defaultMuted = true;
+      player.muted = true;
+    }
+  }, []);
   useEffect(() => {
-    if (!media.video) return;
-    const q = matchMedia("(min-width:1024px) and (prefers-reduced-motion:no-preference)");
+    const q = matchMedia("(prefers-reduced-motion: no-preference)");
+    const connection = (
+      navigator as Navigator & {
+        connection?: EventTarget & { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
     const update = () => {
-      const connection = (
-        navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
-      ).connection;
-      setEnabled(
+      const eligible =
         q.matches &&
-          !connection?.saveData &&
-          !["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "") &&
-          (navigator.hardwareConcurrency || 4) >= 4,
-      );
+        !connection?.saveData &&
+        !["slow-2g", "2g"].includes(connection?.effectiveType ?? "") &&
+        navigator.onLine;
+      setEnabled(eligible);
+      if (!eligible) setHasFrame(false);
     };
     update();
     q.addEventListener("change", update);
-    return () => q.removeEventListener("change", update);
+    connection?.addEventListener?.("change", update);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      q.removeEventListener("change", update);
+      connection?.removeEventListener?.("change", update);
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
   }, []);
+  useEffect(() => {
+    const image = poster.current;
+    if (!image) return;
+    // Give the small poster a head start, but never let its request block the film indefinitely.
+    const deadline = window.setTimeout(() => setPosterReady(true), 1800);
+    let frame = 0;
+    const afterPaint = () => {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => setPosterReady(true));
+      });
+    };
+    if (image.complete) afterPaint();
+    else {
+      image.addEventListener("load", afterPaint, { once: true });
+      image.addEventListener("error", afterPaint, { once: true });
+    }
+    return () => {
+      window.clearTimeout(deadline);
+      cancelAnimationFrame(frame);
+      image.removeEventListener("load", afterPaint);
+      image.removeEventListener("error", afterPaint);
+    };
+  }, []);
+  const showPlayer = enabled && posterReady && !failed;
+  useEffect(() => {
+    const player = video.current;
+    if (!showPlayer || !player) return;
+    let cancelled = false;
+    player.play().catch((error: unknown) => {
+      if (!cancelled && error instanceof DOMException && error.name === "NotAllowedError") {
+        setFailed(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showPlayer]);
   return (
     <>
-      <picture className="hero-media">
-        <source media="(max-width: 599px)" srcSet={media.mobile} />
-        <img alt="" src={media.hero} fetchPriority="high" />
-      </picture>
-      {enabled && !paused && !failed && (
+      <img
+        ref={poster}
+        className={`hero-media hero-poster${showPlayer && hasFrame ? " is-hidden" : ""}`}
+        alt=""
+        src={media.heroPoster}
+        fetchPriority="high"
+      />
+      {showPlayer && (
         <video
-          className="hero-media"
+          ref={attachVideo}
+          className="hero-media hero-video"
           src={media.video}
           autoPlay
           muted
           playsInline
           loop
-          poster={media.hero}
-          preload="none"
-          onError={() => setFailed(true)}
+          poster={media.heroPoster}
+          preload="metadata"
+          onTimeUpdate={(event) => {
+            if (event.currentTarget.currentTime > 0 && event.currentTarget.readyState >= 2) {
+              setHasFrame(true);
+            }
+          }}
+          onError={() => {
+            setHasFrame(false);
+            setFailed(true);
+          }}
           aria-hidden="true"
         />
       )}
-      <div className="hero-scrim" />
-      {enabled && !failed && (
-        <button
-          className="video-toggle icon-btn"
-          aria-label={paused ? "Reproduzir vídeo" : "Pausar vídeo"}
-          onClick={() => setPaused(!paused)}
-        >
-          {paused ? <Play size={18} /> : <Pause size={18} />}
-        </button>
-      )}
+      <div className="hero-scrim" aria-hidden="true" />
     </>
   );
 }
 export default function Home() {
   const {
-    services: [list],
+    services: [services],
     gallery: [gallery],
+    settings: [company],
+    home: [home],
   } = useDemo();
-  const featured = gallery
-    .filter((g) => g.featured)
-    .sort(
-      (a, b) =>
-        Number(b.id === "passarela") - Number(a.id === "passarela") ||
-        Number(b.id === "mesa") - Number(a.id === "mesa"),
-    )
-    .slice(0, 2);
+  const list = services.filter((service) => service.visible);
+  const featured = gallery.filter((item) => item.featured).slice(0, 2);
+  const featuredServices = [...list]
+    .sort((a, b) => {
+      const preferred = ["casamentos", "aniversarios", "noivados", "corporativo"];
+      const rank = (id: string) =>
+        preferred.includes(id) ? preferred.indexOf(id) : preferred.length;
+      return rank(a.id) - rank(b.id);
+    })
+    .slice(0, 4);
   return (
     <>
       <section className="hero">
@@ -79,70 +143,43 @@ export default function Home() {
         <div className="wrap hero-inner">
           <div className="hero-copy">
             <p className="hero-kicker">
-              <Box size={16} />{" "}
-              <span className="desktop-only">Cenografia de Luxo · Composição 3D</span>
-              <span className="tablet-only">Cenografia 3D & Floral</span>
-              <span className="mobile-only">Luanda · Cenografia 3D</span>
+              <Sparkles size={16} /> {home.heroKicker}
             </p>
-            <h1>
-              {home.titles.map((x, i) => (
-                <span key={x} className={["desktop-only", "tablet-only", "mobile-only"][i]}>
-                  {x}
-                </span>
-              ))}
-            </h1>
-            <p className="hero-desc">
-              {home.descriptions.map((x, i) => (
-                <span key={x} className={["desktop-only", "tablet-only", "mobile-only"][i]}>
-                  {x}
-                </span>
-              ))}
-            </p>
+            <h1>{home.heroTitle}</h1>
+            <p className="hero-desc">{home.heroText}</p>
             <div className="row hero-actions">
               <Link className="btn gold" to="/orcamento">
-                Solicitar Orçamento <ArrowRight size={17} />
+                {home.quoteButton} <ArrowRight size={17} />
               </Link>
               <Link className="btn glass" to="/galeria">
-                <span className="desktop-only">Explorar Galeria</span>
-                <span className="tablet-only">Galeria</span>
-                <span className="mobile-only">Ver Galeria</span>
+                {home.galleryButton}
               </Link>
             </div>
-          </div>
-          <div className="hero-study">
-            <Floral />
           </div>
         </div>
       </section>
-      <div className="mobile-study wrap">
-        <Floral />
-      </div>
       <section className="wrap section atelier">
-        <img
-          src={media.centerpiece}
-          alt="Arranjo floral ilustrativo em latão e marfim"
-          loading="lazy"
-        />
+        <img src={media.centerpiece} alt="Referência floral em latão e marfim" loading="lazy" />
         <div>
-          <p className="eyebrow">O Nosso Atelier</p>
-          <h2>Direcção artística e cenografia pensadas ao milímetro.</h2>
-          <p>{home.atelier}</p>
+          <p className="eyebrow">{home.atelierKicker}</p>
+          <h2>{home.atelierTitle}</h2>
+          <p>{company.description}</p>
           <div className="atelier-stats">
             <div>
-              <strong>3D</strong>
-              <span>Visualização do espaço</span>
+              <strong>Floral</strong>
+              <span>Composição e luz</span>
             </div>
             <div>
               <strong>{list.length}</strong>
-              <span>Categorias de cenografia</span>
+              <span>Serviços disponíveis</span>
             </div>
             <div>
-              <strong>Luanda</strong>
-              <span>Atelier de montagem</span>
+              <strong>{company.location}</strong>
+              <span>Localização</span>
             </div>
           </div>
           <Link className="text-link" to="/sobre">
-            Conhecer o atelier <ArrowRight size={16} />
+            {home.atelierButton} <ArrowRight size={16} />
           </Link>
         </div>
       </section>
@@ -150,87 +187,81 @@ export default function Home() {
         <div className="wrap">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Especialidades</p>
-              <h2>
-                <span className="desktop-only">Serviços de Decoração</span>
-                <span className="tablet-only">Serviços em Destaque</span>
-                <span className="mobile-only">Serviços Principais</span>
-              </h2>
+              <p className="eyebrow">{home.servicesKicker}</p>
+              <h2>{home.servicesTitle}</h2>
             </div>
             <Link className="text-link" to="/servicos">
-              Ver todos <ArrowRight size={16} />
+              {home.servicesButton} <ArrowRight size={16} />
             </Link>
           </div>
           <div className="home-services">
-            {["casamentos", "aniversarios", "noivados", "corporativo"]
-              .flatMap((id) => list.filter((s) => s.id === id))
-              .map((s) => (
-                <Link className={`service-tile tile-${s.id}`} to="/servicos" key={s.id}>
-                  <img src={image(s.image)} alt="" loading="lazy" />
-                  <div>
-                    <h3>{s.name}</h3>
-                    <p>{s.intro}</p>
-                  </div>
-                </Link>
-              ))}
+            {featuredServices.map((s) => (
+              <Link className={`service-tile tile-${s.id}`} to="/servicos" key={s.id}>
+                <img src={image(s.image)} alt="" loading="lazy" />
+                <div>
+                  <h3>{s.name}</h3>
+                  <p>{s.intro}</p>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
       <section className="wrap section">
         <div className="section-head">
           <div>
-            <p className="eyebrow">Portefólio Ilustrativo (Demo)</p>
-            <h2>Composições Seleccionadas</h2>
+            <p className="eyebrow">{home.galleryKicker}</p>
+            <h2>{home.galleryTitle}</h2>
+            <p>{home.galleryText}</p>
           </div>
           <Link className="text-link" to="/galeria">
-            Abrir galeria completa <ArrowRight size={16} />
+            {home.galleryMoreButton} <ArrowRight size={16} />
           </Link>
         </div>
         <div className="home-portfolio">
-          {!featured.length && <p>Não há composições em destaque nesta sessão.</p>}
+          {!featured.length && <p>Não há composições em destaque.</p>}
           {featured.map((g) => (
             <Link to="/galeria" key={g.id}>
-              <img src={g.image} alt={g.title} loading="lazy" />
-              <span>Projecto Ilustrativo · {g.id === "mesa" ? "Mesa Posta" : "Cenografia 3D"}</span>
+              <img src={g.image} alt="" loading="lazy" />
+              <span>{g.title}</span>
             </Link>
           ))}
         </div>
       </section>
       <section className="tonal section">
         <div className="wrap">
-          <p className="eyebrow">Método de Trabalho</p>
-          <h2>Do conceito inicial à noite do evento.</h2>
+          <p className="eyebrow">{home.methodKicker}</p>
+          <h2>{home.methodTitle}</h2>
           <div className="steps">
-            {home.steps.map(([name, text], i) => (
-              <article key={name}>
-                <p className="eyebrow">Etapa 0{i + 1}</p>
-                <h3>{name}</h3>
-                <p>{text}</p>
+            {([1, 2, 3, 4] as const).map((i) => (
+              <article key={i}>
+                <p className="eyebrow">Etapa 0{i}</p>
+                <h3>{home[`step${i}Title`]}</h3>
+                <p>{home[`step${i}Text`]}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
       <section className="wrap section">
-        <p className="eyebrow">Experiências · Demo</p>
-        <h2>Cenários imaginados pelo atelier</h2>
+        <p className="eyebrow">{home.ideasKicker}</p>
+        <h2>{home.ideasTitle}</h2>
         <div className="two scenarios">
-          {home.scenarios.map(([name, text]) => (
-            <article className="panel" key={name}>
-              <h3>{name}</h3>
-              <p>{text}</p>
-              <span className="pill">Cenário fictício</span>
+          {([1, 2] as const).map((i) => (
+            <article className="panel" key={i}>
+              <h3>{home[`idea${i}Title`]}</h3>
+              <p>{home[`idea${i}Text`]}</p>
             </article>
           ))}
         </div>
       </section>
       <section className="section final-cta">
         <div className="wrap">
-          <p className="eyebrow">Proposta Personalizada</p>
-          <h2>Pronto para desenhar a atmosfera do seu próximo evento?</h2>
-          <p>Partilhe a data, o tipo de celebração e as suas preferências.</p>
+          <p className="eyebrow">{home.finalKicker}</p>
+          <h2>{home.finalTitle}</h2>
+          <p>{home.finalText}</p>
           <Link className="btn gold" to="/orcamento">
-            Pedir Orçamento Personalizado <ArrowRight size={17} />
+            {home.finalButton} <ArrowRight size={17} />
           </Link>
         </div>
       </section>

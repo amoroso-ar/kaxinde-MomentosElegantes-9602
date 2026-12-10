@@ -1,13 +1,35 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import path from "path";
+import { cp } from "node:fs/promises";
 import runableAnalyticsPlugin from "./vite/__plugins/runable-analytics-plugin";
 import honoDevPlugin from "./vite/__plugins/hono-dev-plugin";
 import assetOptimizerPlugin from "./vite/__plugins/asset-optimizer-plugin";
 import ports from "../../__ports.cjs";
 
 const root = path.resolve(__dirname, "../..");
+
+// Preserve the two approved PNGs byte-for-byte after the generic image optimizer.
+function preserveBrandPngs(): Plugin {
+  let brandSource: string;
+  let brandOutput: string;
+  return {
+    name: "preserve-kaxinde-brand",
+    apply: "build",
+    configResolved(config) {
+      brandSource = path.resolve(config.publicDir, "brand");
+      brandOutput = path.resolve(config.root, config.build.outDir, "brand");
+    },
+    closeBundle: {
+      order: "post",
+      sequential: true,
+      async handler() {
+        await cp(brandSource, brandOutput, { recursive: true });
+      },
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, root, "");
@@ -25,6 +47,7 @@ export default defineConfig(({ mode }) => {
       runableAnalyticsPlugin(),
       tailwind(),
       assetOptimizerPlugin(),
+      preserveBrandPngs(),
     ],
     resolve: {
       alias: {

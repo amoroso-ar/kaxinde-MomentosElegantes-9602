@@ -11,16 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Brand, Empty, PlatformCredit } from "../components/shell";
-import {
-  activity,
-  asDate,
-  brand,
-  media,
-  setupEvents,
-  states,
-  type Request,
-  type Status,
-} from "../config/content";
+import { asDate, media, setupEvents, states, type Request, type Status } from "../config/content";
 import { useDemo } from "../config/demo";
 export function AdminIntro({
   title,
@@ -45,7 +36,7 @@ export function AdminIntro({
 export function StatusPill({ status }: { status: string }) {
   return (
     <span
-      className={`pill status ${["Confirmado", "Publicado"].includes(status) ? "is-good" : status === "Em Análise" ? "is-pending" : ""}`}
+      className={`pill status ${["Confirmado", "Publicado", "Visível"].includes(status) ? "is-good" : status === "Em Análise" ? "is-pending" : ""}`}
     >
       {status}
     </span>
@@ -148,7 +139,7 @@ function RequestList({
 }) {
   if (!list.length) return <Empty>Nenhum pedido corresponde ao filtro.</Empty>;
   return (
-    <table className="request-table" aria-label="Pedidos demonstrativos">
+    <table className="request-table" aria-label="Pedidos de orçamento">
       <thead>
         <tr className="request-row table-head">
           <th scope="col">Cliente</th>
@@ -207,14 +198,19 @@ export function Dashboard() {
       "Pedidos com confirmação local",
       CalendarDays,
     ],
-    ["Serviços Activos", services.length, "Categorias na demonstração", Sparkles],
-    ["Imagens na Galeria", images.length, "Projectos ilustrativos", Images],
+    [
+      "Serviços Activos",
+      services.filter((service) => service.visible).length,
+      "Visíveis no site público",
+      Sparkles,
+    ],
+    ["Imagens na Galeria", images.length, "Referências de decoração", Images],
   ] as const;
   return (
     <>
       <AdminIntro
         title="Visão Geral do Atelier"
-        description="Resumo de pedidos de orçamento e eventos agendados (Dados Demo)."
+        description="Resumo de pedidos, eventos e conteúdos."
       >
         <Link className="btn" to="/admin/pedidos">
           Gerir Pedidos <ArrowRight size={16} />
@@ -248,6 +244,9 @@ export function Dashboard() {
                 Agenda
               </Link>
             </div>
+            {!setupEvents.some((event) => event.status === "Confirmado") && (
+              <Empty>Nenhum evento confirmado.</Empty>
+            )}
             {setupEvents
               .filter((e) => e.status === "Confirmado")
               .map((r) => (
@@ -263,9 +262,11 @@ export function Dashboard() {
           <section className="panel dash-panel">
             <h2>Resumo de Actividade</h2>
             <ul className="activity">
-              {activity.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
+              <li>
+                <Link className="text-link" to="/admin/definicoes">
+                  Gerir conteúdos do site
+                </Link>
+              </li>
             </ul>
           </section>
         </div>
@@ -331,7 +332,6 @@ export function Requests() {
                 <StatusPill status={r.status} />
               </div>
               <h2>{r.name}</h2>
-              <p>{brand.phone} · Demo</p>
               <dl className="detail-grid">
                 {[
                   ["Categoria", r.category],

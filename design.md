@@ -1,13 +1,13 @@
 ---
-name: "Elegant Moments — Immersive Event Experience"
-description: "Champagne, ivory, and deep espresso luxury editorial design system for Elegant Moments, a premier event decoration platform in Angola."
+name: "KAXINDE Office & Decor"
+description: "Champagne, ivory, and deep espresso luxury editorial design system for KAXINDE Office & Decor, an event decoration platform in Angola."
 ---
 
 ## Overview
 
-Elegant Moments — Immersive Event Experience embodies a refined balance of **Luxury Cinematic** composition, **Modern 3D** spatial depth, and **Romantic Floral** delicacy. Designed for discerning clients in Angola planning weddings, milestone birthdays, engagements, baby showers, corporate galas, and bespoke celebrations, the interface feels like an international editorial atelier rather than a generic booking template.
+KAXINDE Office & Decor pairs cinematic composition with romantic floral photography. Designed for discerning clients in Angola planning weddings, milestone birthdays, engagements, baby showers, corporate galas, and bespoke celebrations, the interface feels like an international editorial atelier rather than a generic booking template.
 
-The visual language pairs generous warm-ivory breathing room with dramatic, photorealistic 3D floral centerpieces, sculptural architectural lighting, and crisp editorial serif headlines. Every interaction is calm, tactile, and unhurried, guiding visitors seamlessly from visual inspiration to a tailored quote request, while giving administrators a composed, high-clarity workspace.
+The visual language pairs generous warm-ivory breathing room with photographs of floral centerpieces, sculptural architectural lighting, and crisp editorial serif headlines. Every interaction is calm, tactile, and unhurried, guiding visitors from visual inspiration to a tailored quote request, while giving administrators a composed, high-clarity workspace.
 
 ## Colors
 
@@ -15,7 +15,7 @@ The palette is anchored in warm Champagne, soft Ivory, and deep Espresso Brown, 
 
 - **Primary (`#543825`):** Deep Espresso Brown for primary actions, active navigation states, and authoritative editorial anchors.
 - **Secondary (`#775A19`) & Gold Accent (`#C5A059`):** Warm Antique Gold for subtle highlights, active indicators, and refined luxury details.
-- **Surfaces (`#FDF9F3` / `#F7F3ED` / `#F1EDE7`):** Ivory and soft champagne neutrals that let photorealistic floral and 3D event imagery command attention.
+- **Surfaces (`#FDF9F3` / `#F7F3ED` / `#F1EDE7`):** Ivory and soft champagne neutrals that let floral and event photography command attention.
 - **Typography (`#1C1C18` / `#50453E`):** Deep charcoal-brown for high-contrast legibility and warm taupe for supporting metadata.
 
 ```yaml
@@ -297,4 +297,7 @@ Component implementations live as individual HTML sticker sheet files in
 - **Table** → `@components/table.html` — `table-standard`, `table-interactive`, `table-selectable`
 
 ## Aplicação web Fase 1
-Hero fotográfico imersivo, cartão de estudo 3D real com imagem estática de reserva; formas e texto de acordo com as variantes de Início licenciadas no handoff. Breakpoints: mobile < 768 px, tablet 768–1023 px, desktop ≥ 1024 px. No admin: painel com navegação lateral em desktop e barra com acesso a todas as rotas em mobile/tablet. O conteúdo de demonstração é sempre identificado. Interacções sem serviços remotos. O ZIP não continha as folhas de componentes referidas na documentação; os próprios HTML são a referência para esses padrões.
+Hero com o único MP4 fornecido pelo cliente, otimizado localmente e sem áudio. O poster local é o primeiro fotograma; serve também de alternativa estática quando a ligação é lenta, há economia de dados, há preferência por movimento reduzido ou o vídeo não carrega. A sobreposição espresso protege a leitura, com foco horizontal no desktop/tablet e vertical no mobile. O cartão do estudo floral usa fotografia, sem 3D. Breakpoints: mobile < 768 px, tablet 768–1023 px, desktop ≥ 1024 px. No admin: painel com navegação lateral em desktop e barra com acesso a todas as rotas em mobile/tablet. O conteúdo de demonstração é sempre identificado. Interacções sem serviços remotos. O ZIP não continha as folhas de componentes referidas na documentação; os próprios HTML são a referência para esses padrões.
+
+## Actualização Fase 1 — KAXINDE, Luena
+O Hero mantém o filme e o poster a toda a largura, com texto alinhado à esquerda sobre um degradê espresso. Sem cartão floral em qualquer largura. As fotografias existentes são apresentadas como referências de decoração, não como portefólio de trabalhos. Mantêm-se a tipografia, a paleta, os logótipos originais e a navegação aprovados. No painel, as secções de conteúdos reutilizam os estilos de formulários e painéis existentes e assinalam as alterações temporárias.

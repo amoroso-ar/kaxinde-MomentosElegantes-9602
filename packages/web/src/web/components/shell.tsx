@@ -15,7 +15,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { brand } from "../config/content";
+import { brandAssets, phoneLink } from "../config/content";
 import { useDemo } from "../config/demo";
 const publicLinks = [
   ["/", "Início", House],
@@ -30,21 +30,21 @@ export const adminLinks = [
   ["/admin/calendario", "Calendário", CalendarDays],
   ["/admin/servicos", "Serviços", Sparkles],
   ["/admin/galeria", "Galeria", Images],
-  ["/admin/definicoes", "Definições", Settings],
+  ["/admin/definicoes", "Conteúdos", Settings],
 ] as const;
-export function Brand({ admin = false }: { admin?: boolean }) {
+export function Brand({ admin = false, full = false }: { admin?: boolean; full?: boolean }) {
   const {
     settings: [s],
   } = useDemo();
+  const logo = full ? brandAssets.fullLogo : brandAssets.headerLogo;
+  const name = s.name;
   return (
-    <Link className="brand" to={admin ? "/admin" : "/"}>
-      <span className="monogram" aria-hidden="true">
-        {s.logo ? <img src={s.logo} alt="" /> : "EM"}
-      </span>
-      <span>
-        <strong>{s.name}</strong>
-        <small>{admin ? "Administração" : brand.caption}</small>
-      </span>
+    <Link
+      className={`brand ${full ? "brand-full" : ""}`}
+      to={admin ? "/admin" : "/"}
+      aria-label={admin ? `${name} — Administração` : name}
+    >
+      <img className="brand-logo" src={logo} width={1536} height={1024} alt={name} />
     </Link>
   );
 }
@@ -91,7 +91,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <NavLink to="/contactos">Contactos</NavLink>
           </nav>
           <div className="header-actions">
-            <span className={`pill ${s.highlight ? "pill-accent" : ""}`}>{brand.demo}</span>
             <NavLink className="btn head-cta" to="/orcamento">
               Solicitar Orçamento
             </NavLink>
@@ -104,8 +103,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <footer className="public-footer">
         <div className="wrap footer-grid">
           <div>
-            <Brand />
-            <p>{s.tagline} · Angola</p>
+            <Brand full />
+            <p>
+              <strong>{s.name}</strong>
+            </p>
+            <p>
+              {s.tagline} · {s.location}
+            </p>
           </div>
           <nav aria-label="Rodapé">
             <Link to="/servicos">Serviços</Link>
@@ -114,7 +118,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Link to="/contactos">Contactos</Link>
           </nav>
           <div>
-            <span className="pill">Conteúdo Ilustrativo (Demo)</span>
+            {s.phone && <a href={phoneLink(s.phone)}>{s.phone}</a>}
             <p>
               <Link to="/admin/login">
                 Acesso administrativo <ArrowUpRight size={14} />
@@ -178,13 +182,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </button>
       </header>
       <main id="main" tabIndex={-1} className="admin-main">
+        <p className="notice session-notice">
+          As alterações de conteúdo só se reflectem neste separador. Ao recarregar, os dados
+          iniciais são repostos.
+        </p>
         {children}
         <PlatformCredit />
       </main>
       <nav className="bottom-nav admin-bottom" aria-label="Navegação rápida administrativa">
         <div>
           {adminLinks
-            .filter(([, l]) => l !== "Galeria" && l !== "Definições")
+            .filter(([, l]) => l !== "Galeria" && l !== "Conteúdos")
             .map(([href, label, Icon]) => (
               <NavLink key={href} to={href}>
                 <Icon size={20} />
