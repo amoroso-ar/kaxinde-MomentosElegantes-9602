@@ -13,12 +13,12 @@ const quoteInput = z.object({
     .min(9)
     .max(30)
     .refine((value) => {
-      const digits = value.replace(/\\D/g, "");
-      return /^[+\\d\\s()-]+$/.test(value) && /^\\d{9,15}$/.test(digits);
+      const digits = value.replace(/\D/g, "");
+      return /^[+\d\s()-]+$/.test(value) && /^\d{9,15}$/.test(digits);
     }, "Indique um telefone válido."),
   serviceId: z.string().trim().min(1).max(80),
-  eventDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).refine((value) => {
-    const parsed = new Date(`${value}T00:00:00.000Z`);
+  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+    const parsed = new Date(value + "T00:00:00.000Z");
     return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
   }, "Indique uma data válida."),
   place: z.string().trim().min(2).max(140),
