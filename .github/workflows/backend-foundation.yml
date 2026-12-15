@@ -25,6 +25,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Verify SQLite migration
+        working-directory: packages/web
+        run: bun run db:verify
+
       - name: Typecheck web package
         working-directory: packages/web
         run: bun run typecheck
