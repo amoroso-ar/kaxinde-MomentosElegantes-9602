@@ -34,6 +34,7 @@ function readImage(file: File) {
   });
 }
 export function AdminServices() {
+  const { services: [, setPublicServices] } = useDemo();
   const [list, setList] = useState<Service[]>([]);
   const [selected, setSelected] = useState("new");
   const [notice, setNotice] = useState("A carregar serviços…");
@@ -44,6 +45,7 @@ export function AdminServices() {
       .then((records) => {
         if (!active) return;
         setList(records);
+        setPublicServices(records);
         setSelected(records[0]?.id ?? "new");
         setNotice("");
       })
@@ -90,6 +92,7 @@ export function AdminServices() {
       setList((old) => {
         const next = old.filter((item) => item.id !== saved.id);
         next.splice(Math.min(saved.position, next.length), 0, saved);
+        setPublicServices(next);
         return next;
       });
       setSelected(saved.id);
@@ -105,7 +108,11 @@ export function AdminServices() {
     setNotice("");
     try {
       await client.deleteAdminService({ id: selected });
-      setList((old) => old.filter((service) => service.id !== selected));
+      setList((old) => {
+        const next = old.filter((service) => service.id !== selected);
+        setPublicServices(next);
+        return next;
+      });
       setSelected("new");
       setNotice("Serviço removido da base de dados.");
     } catch {
@@ -254,6 +261,7 @@ export function AdminServices() {
 export function AdminGallery() {
   const {
     services: [services],
+    gallery: [, setPublicGallery],
   } = useDemo();
   const [list, setList] = useState<GalleryItem[]>([]);
   const [id, setId] = useState(list[0]?.id ?? "new");
@@ -265,6 +273,7 @@ export function AdminGallery() {
       .then((records) => {
         if (!active) return;
         setList(records);
+        setPublicGallery(records);
         setId(records[0]?.id ?? "new");
         setNotice("");
       })
@@ -317,6 +326,7 @@ export function AdminGallery() {
       setList((old) => {
         const next = old.filter((item) => item.id !== saved.id);
         next.splice(Math.min(Math.max(saved.position, 0), next.length), 0, saved);
+        setPublicGallery(next);
         return next;
       });
       setId(saved.id);
@@ -332,7 +342,11 @@ export function AdminGallery() {
     setNotice("");
     try {
       await client.deleteAdminGalleryItem({ id });
-      setList((old) => old.filter((g) => g.id !== id));
+      setList((old) => {
+        const next = old.filter((g) => g.id !== id);
+        setPublicGallery(next);
+        return next;
+      });
       setId("new");
       setNotice("Imagem removida da base de dados.");
     } catch {
