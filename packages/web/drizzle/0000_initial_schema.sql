@@ -1,4 +1,5 @@
 PRAGMA foreign_keys=ON;
+--> statement-breakpoint
 CREATE TABLE `admin_users` (
   `id` text PRIMARY KEY NOT NULL,
   `email` text NOT NULL,
