@@ -5,6 +5,7 @@ import { Brand, PlatformCredit } from "../components/shell";
 export default function AdminSetup() {
   const [, go] = useLocation();
   const [configured, setConfigured] = useState<boolean | null>(null);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -14,8 +15,8 @@ export default function AdminSetup() {
         if (!response.ok) throw new Error("Falha ao verificar configuração.");
         return response.json();
       })
-      .then((result) => setConfigured(Boolean(result.configured)))
-      .catch(() => setNotice("Não foi possível verificar o estado da configuração. Tente novamente mais tarde."));
+      .then((result) => { setConfigured(Boolean(result.configured)); setChecked(true); })
+      .catch(() => { setNotice("Não foi possível verificar o estado da configuração. Tente novamente mais tarde."); setChecked(true); });
   }, []);
 
   async function createAdmin(event: FormEvent<HTMLFormElement>) {
@@ -77,7 +78,11 @@ export default function AdminSetup() {
         <div>
           <p className="eyebrow">Acesso protegido</p>
           <h1>Configurar Administrador</h1>
-          {configured ? (
+          {!checked ? (
+            <p>A verificar se a conta administrativa já foi criada…</p>
+          ) : configured === null ? (
+            <p>O formulário de configuração está temporariamente indisponível.</p>
+          ) : configured ? (
             <>
               <p>A conta administrativa já foi configurada. Não é possível criar outra conta por este processo.</p>
               <Link className="btn" to="/admin/login">Ir para o início de sessão</Link>
