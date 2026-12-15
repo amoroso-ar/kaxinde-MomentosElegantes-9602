@@ -25,7 +25,12 @@ export const adminUsers = sqliteTable(
     createdAt: integer("created_at").notNull().default(sql`(unixepoch())`),
     updatedAt: integer("updated_at").notNull().default(sql`(unixepoch())`),
   },
-  (table) => [uniqueIndex("admin_users_email_unique").on(table.email)],
+  (table) => [
+    uniqueIndex("admin_users_email_unique").on(table.email),
+    uniqueIndex("admin_users_single_active_unique")
+      .on(table.isActive)
+      .where(sql`${table.isActive} = 1`),
+  ],
 );
 
 export const adminSessions = sqliteTable(
