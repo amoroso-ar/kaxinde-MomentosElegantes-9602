@@ -1,5 +1,5 @@
-import { and, eq, lt } from "drizzle-orm";
-import { Hono } from "hono";
+import { eq, lt } from "drizzle-orm";
+import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { db } from "../database";
@@ -59,7 +59,7 @@ function createToken() {
   return `${crypto.randomUUID().replaceAll("-", "")}${crypto.randomUUID().replaceAll("-", "")}`;
 }
 
-function setSessionCookie(c: Parameters<typeof setCookie>[0], token: string) {
+function setSessionCookie(c: Context, token: string) {
   setCookie(c, ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
