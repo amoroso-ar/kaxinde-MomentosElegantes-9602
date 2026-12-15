@@ -70,6 +70,11 @@ function setSessionCookie(c: Context, token: string) {
 }
 
 export function registerAdminAuthRoutes(app: Hono) {
+  app.get("/api/admin/setup-status", async (c) => {
+    const existing = await db.select({ id: adminUsers.id }).from(adminUsers).limit(1);
+    return c.json({ configured: existing.length > 0 });
+  });
+
   app.post("/api/admin/bootstrap", async (c) => {
     if (!sameOrigin(c.req.raw)) return c.json({ error: "Origem não autorizada." }, 403);
 
