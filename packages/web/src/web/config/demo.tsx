@@ -17,11 +17,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const value = useSiteState();
   useEffect(() => {
     let active = true;
-    Promise.all([client.listPublicServices(), client.listPublicGalleryItems()])
-      .then(([services, gallery]) => {
+    Promise.all([client.listPublicServices(), client.listPublicGalleryItems(), client.getPublicSiteContent()])
+      .then(([services, gallery, siteContent]) => {
         if (!active) return;
         if (services.length) value.services[1](services);
         if (gallery.length) value.gallery[1](gallery);
+        if (siteContent.company) value.settings[1](siteContent.company as typeof initialContent.settings);
+        if (siteContent.home) value.home[1](siteContent.home as typeof initialContent.home);
+        if (siteContent.about) value.about[1](siteContent.about as typeof initialContent.about);
       })
       .catch(() => {
         // Keep the original public content available if the database is not configured yet.
