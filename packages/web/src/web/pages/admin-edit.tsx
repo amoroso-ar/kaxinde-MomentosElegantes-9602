@@ -5,7 +5,6 @@ import { Empty } from "../components/shell";
 import { image, money, type GalleryItem, type Service, type SiteContent } from "../config/content";
 import { client } from "../lib/api";
 import { useDemo } from "../config/demo";
-import { client } from "../lib/api";
 import { AdminIntro, StatusPill } from "./admin";
 const applied = "Alterações guardadas na base de dados.";
 const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
