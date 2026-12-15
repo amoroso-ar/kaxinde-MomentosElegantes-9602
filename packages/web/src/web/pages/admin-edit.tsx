@@ -6,7 +6,6 @@ import { image, money, type GalleryItem, type Service, type SiteContent } from "
 import { client } from "../lib/api";
 import { useDemo } from "../config/demo";
 import { AdminIntro, StatusPill } from "./admin";
-const imgName = "image-file";
 const applied =
   "Alterações aplicadas neste separador. Ao recarregar, serão repostos os dados iniciais.";
 const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
@@ -257,6 +256,9 @@ export function AdminGallery() {
     services: [services],
   } = useDemo();
   const [list, setList] = useState<GalleryItem[]>([]);
+  const [id, setId] = useState(list[0]?.id ?? "new");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
     client.listAdminGalleryItems()
@@ -271,9 +273,6 @@ export function AdminGallery() {
       });
     return () => { active = false; };
   }, []);
-  const [id, setId] = useState(list[0]?.id ?? "new");
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
   const selected = list.find((x) => x.id === id);
   const categories = [
     ...new Set([...services.map((service) => service.name), ...list.map((item) => item.category)]),
