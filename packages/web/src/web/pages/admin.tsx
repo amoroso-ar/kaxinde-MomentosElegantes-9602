@@ -1,18 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import {
-  ArrowRight,
-  CalendarDays,
-  ClipboardList,
-  Eye,
-  EyeOff,
-  Images,
-  LockKeyhole,
-  Sparkles,
-} from "lucide-react";
-import { Brand, Empty, PlatformCredit } from "../components/shell";
-import { asDate, media, setupEvents, states, type Request, type Status } from "../config/content";
-import { useDemo } from "../config/demo";
+import { ArrowRight, CalendarDays, ClipboardList, Images, Sparkles } from "lucide-react";
+import { Empty } from "../components/shell";
+import { asDate, states, type Request, type Status } from "../config/content";
 import { client } from "../lib/api";
 export function AdminIntro({
   title,
@@ -26,7 +16,7 @@ export function AdminIntro({
   return (
     <div className="admin-intro section-head">
       <div>
-        <p className="eyebrow">Administração · Dados Demo</p>
+        <p className="eyebrow">Administração</p>
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
@@ -41,90 +31,6 @@ export function StatusPill({ status }: { status: string }) {
     >
       {status}
     </span>
-  );
-}
-export function Login() {
-  const [, go] = useLocation();
-  const [show, setShow] = useState(false);
-  const [notice, setNotice] = useState(false);
-  function enter(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    e.currentTarget.reset();
-    go("/admin");
-  }
-  return (
-    <main className="login" id="main" tabIndex={-1}>
-      <section
-        className="login-story"
-        style={{
-          backgroundImage: `linear-gradient(30deg,#281911ee,#28191144),url(${media.centerpiece})`,
-        }}
-      >
-        <Brand />
-        <div>
-          <p className="eyebrow">Portal Interno</p>
-          <h2>Gestão de Cenografia & Pedidos</h2>
-          <p>Área de demonstração para explorar o painel da direcção artística e da produção.</p>
-        </div>
-      </section>
-      <section className="login-form">
-        <div>
-          <p className="eyebrow">
-            <LockKeyhole size={15} /> Ambiente de demonstração
-          </p>
-          <h1>Iniciar Sessão</h1>
-          <p>Interface ilustrativa. Não utilize credenciais reais.</p>
-          <form className="stack" onSubmit={enter}>
-            <div>
-              <label htmlFor="demo-email">E-mail profissional</label>
-              <input
-                id="demo-email"
-                aria-label="E-mail profissional"
-                placeholder="demo@example.invalid"
-                type="email"
-                required
-                autoComplete="off"
-              />
-            </div>
-            <div>
-              <label htmlFor="demo-password">Palavra-passe</label>
-              <div className="password">
-                <input
-                  id="demo-password"
-                  aria-label="Palavra-passe"
-                  placeholder="Palavra-passe fictícia"
-                  type={show ? "text" : "password"}
-                  required
-                  autoComplete="off"
-                />
-                <button
-                  className="icon-btn"
-                  type="button"
-                  onClick={() => setShow(!show)}
-                  aria-label={show ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
-                >
-                  {show ? <EyeOff size={19} /> : <Eye size={19} />}
-                </button>
-              </div>
-            </div>
-            <button type="button" className="text-link" onClick={() => setNotice(!notice)}>
-              Esqueceu a palavra-passe?
-            </button>
-            {notice && <output>Não existe recuperação de palavra-passe nesta demonstração.</output>}
-            <button className="btn" type="submit">
-              Entrar no Painel Administrativo
-            </button>
-          </form>
-          <Link to="/admin" className="text-link login-link">
-            Abrir painel sem credenciais <ArrowRight size={16} />
-          </Link>
-          <Link className="login-home" to="/">
-            ← Voltar ao site público
-          </Link>
-          <PlatformCredit />
-        </div>
-      </section>
-    </main>
   );
 }
 function RequestList({
@@ -181,41 +87,53 @@ function RequestList({
   );
 }
 export function Dashboard() {
-  const {
-    requests: [list],
-    services: [services],
-    gallery: [images],
-  } = useDemo();
+  const [list, setList] = useState<Request[]>([]);
+  const [services, setServices] = useState<{ visible: boolean }[]>([]);
+  const [images, setImages] = useState<{ id: string }[]>([]);
+  const [events, setEvents] = useState<{ id: string; date: string; title: string; detail: string; status: string }[]>([]);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      client.listAdminQuoteRequests(),
+      client.listAdminServices(),
+      client.listAdminGalleryItems(),
+      client.listAdminCalendarEvents(),
+    ]).then(([requests, serviceRecords, galleryRecords, eventRecords]) => {
+      if (!active) return;
+      setList(requests.map((record) => ({
+        id: record.id,
+        name: record.name,
+        category: record.serviceName,
+        date: record.eventDate,
+        guests: record.guests,
+        place: record.place,
+        status: record.status as Status,
+        notes: record.notes ?? "",
+      })));
+      setServices(serviceRecords);
+      setImages(galleryRecords);
+      setEvents(eventRecords);
+    }).catch(() => {
+      if (active) setNotice("Não foi possível carregar todos os indicadores da base de dados.");
+    });
+    return () => { active = false; };
+  }, []);
+
   const stats = [
-    [
-      "Pedidos Pendentes",
-      list.filter((r) => ["Novo", "Em Análise"].includes(r.status)).length,
-      "A aguardar revisão",
-      ClipboardList,
-    ],
-    [
-      "Eventos Confirmados",
-      list.filter((r) => r.status === "Confirmado").length,
-      "Pedidos com confirmação local",
-      CalendarDays,
-    ],
-    [
-      "Serviços Activos",
-      services.filter((service) => service.visible).length,
-      "Visíveis no site público",
-      Sparkles,
-    ],
+    ["Pedidos Pendentes", list.filter((item) => ["Novo", "Em Análise"].includes(item.status)).length, "A aguardar revisão", ClipboardList],
+    ["Eventos Confirmados", events.filter((event) => event.status === "Confirmado").length, "Na agenda", CalendarDays],
+    ["Serviços Activos", services.filter((service) => service.visible).length, "Visíveis no site público", Sparkles],
     ["Imagens na Galeria", images.length, "Referências de decoração", Images],
   ] as const;
+
+  const upcoming = events.filter((event) => event.status === "Confirmado").sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+
   return (
     <>
-      <AdminIntro
-        title="Visão Geral do Atelier"
-        description="Resumo de pedidos, eventos e conteúdos."
-      >
-        <Link className="btn" to="/admin/pedidos">
-          Gerir Pedidos <ArrowRight size={16} />
-        </Link>
+      <AdminIntro title="Visão Geral do Atelier" description="Resumo dos pedidos, eventos e conteúdos guardados.">
+        <Link className="btn" to="/admin/pedidos">Gerir Pedidos <ArrowRight size={16} /></Link>
       </AdminIntro>
       <section className="stats" aria-label="Indicadores">
         {stats.map(([label, count, note, Icon]) => (
@@ -227,13 +145,12 @@ export function Dashboard() {
           </article>
         ))}
       </section>
+      {notice && <output className="notice">{notice}</output>}
       <div className="dashboard-grid">
         <section className="panel dash-panel">
           <div className="section-head">
             <h2>Pedidos Recentes</h2>
-            <Link className="text-link" to="/admin/pedidos">
-              Ver todos <ArrowRight size={15} />
-            </Link>
+            <Link className="text-link" to="/admin/pedidos">Ver todos <ArrowRight size={15} /></Link>
           </div>
           <RequestList list={list.slice(0, 3)} compact />
         </section>
@@ -241,33 +158,19 @@ export function Dashboard() {
           <section className="panel dash-panel">
             <div className="section-head">
               <h2>Próximos Eventos</h2>
-              <Link to="/admin/calendario" className="text-link">
-                Agenda
-              </Link>
+              <Link to="/admin/calendario" className="text-link">Agenda</Link>
             </div>
-            {!setupEvents.some((event) => event.status === "Confirmado") && (
-              <Empty>Nenhum evento confirmado.</Empty>
-            )}
-            {setupEvents
-              .filter((e) => e.status === "Confirmado")
-              .map((r) => (
-                <div className="dash-event" key={r.date}>
-                  <span className="pill mono">{asDate(r.date).slice(0, 5)}</span>
-                  <div>
-                    <strong>{r.title}</strong>
-                    <small>{r.detail}</small>
-                  </div>
-                </div>
-              ))}
+            {upcoming.length ? upcoming.map((event) => (
+              <div className="dash-event" key={event.id}>
+                <span className="pill mono">{asDate(event.date).slice(0, 5)}</span>
+                <div><strong>{event.title}</strong><small>{event.detail}</small></div>
+              </div>
+            )) : <Empty>Nenhum evento confirmado.</Empty>}
           </section>
           <section className="panel dash-panel">
             <h2>Resumo de Actividade</h2>
             <ul className="activity">
-              <li>
-                <Link className="text-link" to="/admin/definicoes">
-                  Gerir conteúdos do site
-                </Link>
-              </li>
+              <li><Link className="text-link" to="/admin/definicoes">Gerir conteúdos do site</Link></li>
             </ul>
           </section>
         </div>
