@@ -10,6 +10,7 @@ const About = lazy(() => import("./pages/public").then((m) => ({ default: m.Abou
 const Contact = lazy(() => import("./pages/public").then((m) => ({ default: m.Contact })));
 const Quote = lazy(() => import("./pages/quote"));
 const Login = lazy(() => import("./pages/admin-login"));
+const Setup = lazy(() => import("./pages/admin-setup"));
 const Dashboard = lazy(() => import("./pages/admin").then((m) => ({ default: m.Dashboard })));
 const Requests = lazy(() => import("./pages/admin").then((m) => ({ default: m.Requests })));
 const Calendar = lazy(() => import("./pages/calendar"));
@@ -30,6 +31,7 @@ const names: Record<string, string> = {
   "/orcamento": "Solicitar Orçamento",
   "/contactos": "Contactos",
   "/admin/login": "Acesso Administrativo",
+  "/admin/setup": "Configuração do Administrador",
   "/admin": "Painel Geral",
   "/admin/pedidos": "Gestão de Pedidos",
   "/admin/calendario": "Calendário",
@@ -118,6 +120,7 @@ function Routes() {
         <Route path="/orcamento" component={Quote} />
         <Route path="/contactos" component={Contact} />
         <Route path="/admin/login" component={Login} />
+        <Route path="/admin/setup" component={Setup} />
         <Route path="/admin" component={Dashboard} />
         <Route path="/admin/pedidos" component={Requests} />
         <Route path="/admin/calendario" component={Calendar} />
@@ -138,7 +141,7 @@ function Routes() {
     </Suspense>
   );
   const body = <ErrorState key={path}>{routes}</ErrorState>;
-  return path === "/admin/login" ? (
+  return path === "/admin/login" || path === "/admin/setup" ? (
     body
   ) : path.startsWith("/admin/") || path === "/admin" ? (
     <AdminGuard><AdminShell>{body}</AdminShell></AdminGuard>
