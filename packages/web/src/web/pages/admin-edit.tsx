@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { Empty } from "../components/shell";
@@ -693,6 +693,117 @@ function ContentForm<T extends Record<string, string>>({
     </form>
   );
 }
+
+function AdminAccountSettings() {
+  const [email, setEmail] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/session", { credentials: "same-origin" })
+      .then((response) => response.json())
+      .then((result) => {
+        if (active && result.authenticated) setEmail(result.user.email);
+      })
+      .catch(() => {
+        if (active) setNotice("Não foi possível carregar os dados da conta.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const currentPassword = String(data.get("currentPassword") ?? "");
+    const newEmail = String(data.get("email") ?? "").trim();
+    const newPassword = String(data.get("newPassword") ?? "");
+    const confirmation = String(data.get("confirmPassword") ?? "");
+
+    if (!newEmail && !newPassword) {
+      setNotice("Indique o novo e-mail ou a nova palavra-passe.");
+      return;
+    }
+    if (newPassword && newPassword.length < 12) {
+      setNotice("A nova palavra-passe deve ter pelo menos 12 caracteres.");
+      return;
+    }
+    if (newPassword !== confirmation) {
+      setNotice("A confirmação da nova palavra-passe não coincide.");
+      return;
+    }
+
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/account", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword,
+          ...(newEmail ? { email: newEmail } : {}),
+          ...(newPassword ? { newPassword } : {}),
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setNotice(result.error ?? "Não foi possível actualizar a conta.");
+        return;
+      }
+      setEmail(result.user.email);
+      form.reset();
+      setNotice("Credenciais actualizadas. As outras sessões foram terminadas.");
+    } catch {
+      setNotice("Não foi possível contactar o servidor.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="panel stack editor" onSubmit={save} aria-busy={busy}>
+      <div>
+        <p className="eyebrow">Conta administrativa única</p>
+        <h2>Credenciais de acesso</h2>
+        <p>O e-mail e a palavra-passe podem ser alterados. Não existe uma credencial permanente definida no código.</p>
+      </div>
+      <div>
+        <label htmlFor="account-current-email">E-mail actual</label>
+        <input id="account-current-email" value={email} readOnly />
+      </div>
+      <div>
+        <label htmlFor="account-new-email">Novo e-mail (opcional)</label>
+        <input id="account-new-email" name="email" type="email" autoComplete="email" maxLength={254} disabled={busy} />
+      </div>
+      <div>
+        <label htmlFor="account-current-password">Palavra-passe actual</label>
+        <input id="account-current-password" name="currentPassword" type="password" autoComplete="current-password" required maxLength={200} disabled={busy} />
+      </div>
+      <div className="two">
+        <div>
+          <label htmlFor="account-new-password">Nova palavra-passe (opcional)</label>
+          <input id="account-new-password" name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={200} disabled={busy} />
+        </div>
+        <div>
+          <label htmlFor="account-confirm-password">Confirmar nova palavra-passe</label>
+          <input id="account-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={200} disabled={busy} />
+        </div>
+      </div>
+      <p className="notice">Por segurança, será sempre necessário confirmar a palavra-passe actual. Ao alterar as credenciais, as outras sessões serão terminadas.</p>
+      <div>
+        <button className="btn" type="submit" disabled={busy}>
+          {busy ? "A actualizar…" : "Guardar credenciais"}
+        </button>
+      </div>
+      {notice && <output className="notice" role="status">{notice}</output>}
+    </form>
+  );
+}
+
 export function SettingsPage() {
   const {
     settings: [company, setCompany],
@@ -743,6 +854,7 @@ export function SettingsPage() {
           <ContentForm key="inicio" value={home} onApply={setHome} groups={homeFields} />
         </>
       )}
+      {section === "Acesso" && <AdminAccountSettings />}
       {section === "Sobre Nós" && (
         <ContentForm
           key="sobre"
@@ -758,4 +870,4 @@ export function SettingsPage() {
     </>
   );
 }
-const sections = ["Empresa", "Contactos", "Página Inicial", "Sobre Nós"] as const;
+const sections = ["Empresa", "Contactos", "Página Inicial", "Sobre Nós", "Acesso"] as const;
