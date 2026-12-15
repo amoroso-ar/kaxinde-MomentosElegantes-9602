@@ -254,9 +254,23 @@ export function AdminServices() {
 }
 export function AdminGallery() {
   const {
-    gallery: [list, setList],
     services: [services],
   } = useDemo();
+  const [list, setList] = useState<GalleryItem[]>([]);
+  useEffect(() => {
+    let active = true;
+    client.listAdminGalleryItems()
+      .then((records) => {
+        if (!active) return;
+        setList(records);
+        setId(records[0]?.id ?? "new");
+        setNotice("");
+      })
+      .catch(() => {
+        if (active) setNotice("Não foi possível carregar a galeria da base de dados.");
+      });
+    return () => { active = false; };
+  }, []);
   const [id, setId] = useState(list[0]?.id ?? "new");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -269,15 +283,15 @@ export function AdminGallery() {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
-    const file = fd.get(imgName) as File | null;
     const title = String(fd.get("title")).trim();
     const category = text(fd, "category");
-    if (!title || !category) {
-      setNotice("Indique o título e a categoria da imagem.");
+    const imageUrl = text(fd, "imageUrl");
+    if (!title || !category || !imageUrl) {
+      setNotice("Indique o título, a categoria e o endereço da imagem.");
       return;
     }
-    if (!selected && (!file || !file.size)) {
-      setNotice("Escolha uma imagem local para pré-visualizar.");
+    if (!(imageUrl.startsWith("/") || /^https:\/\//i.test(imageUrl)) || imageUrl.startsWith("//")) {
+      setNotice("Use um caminho local do site ou um endereço HTTPS para a imagem.");
       return;
     }
     setNotice("");
@@ -288,36 +302,51 @@ export function AdminGallery() {
         title,
         category,
         description: text(fd, "description"),
-        image: file?.size ? await readImage(file) : selected!.image,
+        image: imageUrl,
         featured: fd.has("featured"),
       };
       const nextPosition = Number(fd.get("position"));
+      const saved = await client.saveAdminGalleryItem({
+        id: record.id,
+        title: record.title,
+        category: record.category,
+        imageUrl: record.image,
+        description: record.description,
+        featured: record.featured,
+        position: Math.max(0, nextPosition - 1),
+      });
       setList((old) => {
-        const next = old.filter((item) => item.id !== record.id);
-        next.splice(Math.min(Math.max(nextPosition - 1, 0), next.length), 0, record);
+        const next = old.filter((item) => item.id !== saved.id);
+        next.splice(Math.min(Math.max(saved.position, 0), next.length), 0, saved);
         return next;
       });
-
-      const fileInput = form.querySelector<HTMLInputElement>(`input[name="${imgName}"]`);
-      if (fileInput) fileInput.value = "";
-      setId(record.id);
-      setNotice(applied);
-    } catch (error) {
-      setNotice((error as Error).message);
+      setId(saved.id);
+      setNotice("Imagem e detalhes guardados na base de dados. O ficheiro deve estar num endereço já disponível.");
+    } catch {
+      setNotice("Não foi possível guardar a imagem na base de dados.");
     } finally {
       setBusy(false);
     }
   }
-  function remove() {
-    setList((old) => old.filter((g) => g.id !== id));
-    setId("new");
-    setNotice("Imagem removida neste separador.");
+  async function remove() {
+    setBusy(true);
+    setNotice("");
+    try {
+      await client.deleteAdminGalleryItem({ id });
+      setList((old) => old.filter((g) => g.id !== id));
+      setId("new");
+      setNotice("Imagem removida da base de dados.");
+    } catch {
+      setNotice("Não foi possível remover a imagem.");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>
       <AdminIntro
         title="Gestão de Galeria"
-        description="Adicione ou substitua fotografias e organize a galeria de inspiração. Os ficheiros não são enviados."
+        description="Organize as fotografias da galeria usando imagens já disponíveis no site ou endereços HTTPS. O armazenamento de novos ficheiros será ligado numa etapa própria."
       >
         <button
           className="btn"
@@ -422,13 +451,16 @@ export function AdminGallery() {
             max={350}
           />
           <div>
-            <label htmlFor="image-file">Imagem local (até 4 MB)</label>
+            <label htmlFor="gallery-image-url">Endereço da imagem</label>
             <input
-              id="image-file"
-              aria-label="Imagem local (até 4 MB)"
-              name={imgName}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
+              id="gallery-image-url"
+              aria-label="Endereço da imagem"
+              name="imageUrl"
+              type="text"
+              defaultValue={selected?.image}
+              placeholder="/media/fotografia.webp ou https://..."
+              required
+              maxLength={1000}
             />
           </div>
           <label className="check">
@@ -442,7 +474,7 @@ export function AdminGallery() {
           </label>
           <div className="row admin-actions">
             <button className="btn" type="submit" disabled={busy}>
-              {busy ? "A preparar…" : "Aplicar nesta sessão"}
+              {busy ? "A guardar…" : "Guardar na base de dados"}
             </button>
             {selected && (
               <button className="btn outline" type="button" disabled={busy} onClick={remove}>
