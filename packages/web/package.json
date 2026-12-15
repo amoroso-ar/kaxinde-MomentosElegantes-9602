@@ -14,7 +14,8 @@
     "db:generate": "bun --env-file=../../.env drizzle-kit generate",
     "db:migrate": "bun --env-file=../../.env drizzle-kit migrate",
     "db:push": "bun --env-file=../../.env drizzle-kit push",
-    "db:seed": "bun --env-file=../../.env scripts/seed.ts"
+    "db:seed": "bun --env-file=../../.env scripts/seed.ts",
+    "db:verify": "bun scripts/verify-migration.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.17.2",
