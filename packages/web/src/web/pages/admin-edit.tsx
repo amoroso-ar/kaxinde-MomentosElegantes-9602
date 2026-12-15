@@ -7,8 +7,7 @@ import { client } from "../lib/api";
 import { useDemo } from "../config/demo";
 import { client } from "../lib/api";
 import { AdminIntro, StatusPill } from "./admin";
-const applied =
-  "Alterações aplicadas neste separador. Ao recarregar, serão repostos os dados iniciais.";
+const applied = "Alterações guardadas na base de dados.";
 const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 function focusEditor(field: string) {
   requestAnimationFrame(() => document.getElementById(field)?.focus());
