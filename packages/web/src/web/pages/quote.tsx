@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useSearch } from "wouter";
 import { CircleCheck, Send } from "lucide-react";
 import { budgets, whatsappLink } from "../config/content";
+import { client } from "../lib/api";
 import { useDemo } from "../config/demo";
 const fields = {
   name: "Nome completo",
@@ -22,9 +23,8 @@ export default function Quote() {
   const preset = query.get("servico");
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
-  const timer = useRef<number>(0);
+  const [notice, setNotice] = useState("");
   const confirmation = useRef<HTMLHeadingElement>(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (state === "done") confirmation.current?.focus();
   }, [state]);
@@ -32,7 +32,7 @@ export default function Quote() {
   const min = new Date(localNow.getTime() - localNow.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 10);
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
@@ -58,7 +58,23 @@ export default function Quote() {
       return;
     }
     setState("busy");
-    timer.current = window.setTimeout(() => setState("done"), 420);
+    setNotice("");
+    try {
+      await client.createQuoteRequest({
+        name: get("name"),
+        phone: get("phone"),
+        serviceId: get("service"),
+        eventDate: get("date"),
+        place: get("place"),
+        guests: Number(get("guests")),
+        budget: get("budget"),
+        notes: get("notes"),
+      });
+      setState("done");
+    } catch {
+      setState("idle");
+      setNotice("Não foi possível enviar o pedido. Tente novamente ou contacte-nos pelo WhatsApp.");
+    }
   }
   const attrs = (key: Field) => ({
     id: key,
@@ -84,7 +100,7 @@ export default function Quote() {
         <p className="eyebrow">Proposta Personalizada</p>
         <h1>Solicitar Orçamento</h1>
         <p>
-          Prepare os detalhes da sua celebração. Para pedir uma proposta, contacte-nos directamente.
+          Prepare os detalhes da sua celebração e envie o pedido de orçamento directamente para a nossa equipa.
         </p>
         {company.whatsapp && (
           <a className="text-link" href={whatsappLink(company.whatsapp)}>
@@ -102,9 +118,9 @@ export default function Quote() {
         <section className="panel success-card" aria-live="polite">
           <CircleCheck size={36} />
           <h2 ref={confirmation} tabIndex={-1}>
-            Simulação concluída
+            Pedido recebido
           </h2>
-          <p>O formulário foi validado neste dispositivo. Nenhum pedido foi enviado ou guardado.</p>
+          <p>O seu pedido foi recebido e guardado. A equipa KAXINDE poderá entrar em contacto para dar seguimento.</p>
           <button className="btn" onClick={() => setState("idle")}>
             Fazer novo pedido
           </button>
@@ -189,15 +205,16 @@ export default function Quote() {
               placeholder="Paleta, ambiente, espaço e referências…"
             />
           </div>
+          {notice && <p className="error full" role="alert">{notice}</p>}
           {Object.keys(errors).length > 0 && (
             <p className="error full" role="alert">
               Reveja os campos assinalados antes de continuar.
             </p>
           )}
           <div className="full form-bottom">
-            <small>Este formulário não envia pedidos. Não introduza dados pessoais reais.</small>
+            <small>Os dados serão utilizados apenas para analisar o seu pedido de orçamento.</small>
             <button className="btn" type="submit" disabled={state === "busy"}>
-              {state === "busy" ? "A validar…" : "Simular Pedido"} <Send size={16} />
+              {state === "busy" ? "A enviar…" : "Enviar Pedido"} <Send size={16} />
             </button>
           </div>
         </form>
