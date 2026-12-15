@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, Route, Switch, useLocation } from "wouter";
 import { AgentFeedback } from "@runablehq/website-runtime";
 import { DemoProvider, useDemo } from "./config/demo";
@@ -9,7 +9,7 @@ const Gallery = lazy(() => import("./pages/gallery"));
 const About = lazy(() => import("./pages/public").then((m) => ({ default: m.About })));
 const Contact = lazy(() => import("./pages/public").then((m) => ({ default: m.Contact })));
 const Quote = lazy(() => import("./pages/quote"));
-const Login = lazy(() => import("./pages/admin").then((m) => ({ default: m.Login })));
+const Login = lazy(() => import("./pages/admin-login"));
 const Dashboard = lazy(() => import("./pages/admin").then((m) => ({ default: m.Dashboard })));
 const Requests = lazy(() => import("./pages/admin").then((m) => ({ default: m.Requests })));
 const Calendar = lazy(() => import("./pages/calendar"));
@@ -37,6 +37,46 @@ const names: Record<string, string> = {
   "/admin/galeria": "Gestão de Galeria",
   "/admin/definicoes": "Gestão de Conteúdos",
 };
+function AdminGuard({ children }: { children: ReactNode }) {
+  const [, go] = useLocation();
+  const [state, setState] = useState<"checking" | "authenticated" | "error">("checking");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/session", { credentials: "same-origin" })
+      .then(async (response) => {
+        if (response.status === 401) {
+          if (active) go("/admin/login");
+          return null;
+        }
+        if (!response.ok) throw new Error("Falha ao verificar sessão.");
+        return response.json();
+      })
+      .then((result) => {
+        if (!active || !result) return;
+        setState(result.authenticated ? "authenticated" : "error");
+        if (!result.authenticated) go("/admin/login");
+      })
+      .catch(() => {
+        if (active) setState("error");
+      });
+    return () => {
+      active = false;
+    };
+  }, [go]);
+
+  if (state === "checking") return <output className="wrap section">A verificar acesso administrativo…</output>;
+  if (state === "error") {
+    return (
+      <div className="wrap section" role="alert">
+        <h1>Não foi possível verificar o acesso.</h1>
+        <p>O servidor não respondeu correctamente. Tente novamente.</p>
+        <button className="btn" onClick={() => window.location.reload()}>Tentar novamente</button>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
 class ErrorState extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false };
   static getDerivedStateFromError() {
@@ -101,7 +141,7 @@ function Routes() {
   return path === "/admin/login" ? (
     body
   ) : path.startsWith("/admin/") || path === "/admin" ? (
-    <AdminShell>{body}</AdminShell>
+    <AdminGuard><AdminShell>{body}</AdminShell></AdminGuard>
   ) : (
     <PublicShell>{body}</PublicShell>
   );
