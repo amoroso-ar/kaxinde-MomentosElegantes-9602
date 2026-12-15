@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   ArrowRight,
@@ -13,6 +13,7 @@ import {
 import { Brand, Empty, PlatformCredit } from "../components/shell";
 import { asDate, media, setupEvents, states, type Request, type Status } from "../config/content";
 import { useDemo } from "../config/demo";
+import { client } from "../lib/api";
 export function AdminIntro({
   title,
   description,
@@ -274,26 +275,65 @@ export function Dashboard() {
     </>
   );
 }
+type AdminRequest = Request & { phone: string };
+
 export function Requests() {
-  const {
-    requests: [list, setList],
-  } = useDemo();
-  const first = new URLSearchParams(location.search).get("pedido") ?? list[0]?.id ?? "";
-  const [selected, setSelected] = useState(first);
+  const [list, setList] = useState<AdminRequest[]>([]);
+  const [selected, setSelected] = useState("");
   const [status, setStatus] = useState<Status | "Todos">("Todos");
-  const [notice, setNotice] = useState("");
-  const filtered = list.filter((r) => status === "Todos" || r.status === status);
-  const r = filtered.find((x) => x.id === selected);
-  function change(next: Status) {
-    if (!r) return;
-    setList((old) => old.map((x) => (x.id === r.id ? { ...x, status: next } : x)));
-    setNotice(`Estado actualizado para «${next}» nesta sessão de demonstração.`);
+  const [notice, setNotice] = useState("A carregar pedidos…");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    client.listAdminQuoteRequests()
+      .then((records) => {
+        if (!active) return;
+        const mapped: AdminRequest[] = records.map((record) => ({
+          id: record.id,
+          name: record.name,
+          phone: record.phone,
+          category: record.serviceName,
+          date: record.eventDate,
+          guests: record.guests,
+          place: record.place,
+          status: record.status as Status,
+          notes: record.notes ?? "",
+        }));
+        setList(mapped);
+        const requested = new URLSearchParams(location.search).get("pedido");
+        setSelected(mapped.some((item) => item.id === requested) ? requested! : mapped[0]?.id ?? "");
+        setNotice("");
+      })
+      .catch(() => {
+        if (active) setNotice("Não foi possível carregar os pedidos da base de dados.");
+      });
+    return () => { active = false; };
+  }, []);
+
+  const filtered = list.filter((item) => status === "Todos" || item.status === status);
+  const request = filtered.find((item) => item.id === selected);
+
+  async function change(next: Status) {
+    if (!request) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await client.updateQuoteRequestStatus({ id: request.id, status: next });
+      setList((old) => old.map((item) => item.id === request.id ? { ...item, status: next } : item));
+      setNotice(`Estado actualizado para «${next}» e guardado na base de dados.`);
+    } catch {
+      setNotice("Não foi possível actualizar o estado do pedido.");
+    } finally {
+      setBusy(false);
+    }
   }
+
   return (
     <>
       <AdminIntro
         title="Gestão de Pedidos"
-        description="Lista de pedidos de orçamento e painel de detalhe (Dados Demo)."
+        description="Pedidos de orçamento recebidos e guardados na base de dados."
       />
       <div className="admin-split">
         <section className="panel dash-panel">
@@ -303,41 +343,44 @@ export function Requests() {
               id="status-filter"
               aria-label="Filtrar por estado"
               value={status}
-              onChange={(e) => {
-                setStatus(e.target.value as Status | "Todos");
+              onChange={(event) => {
+                setStatus(event.target.value as Status | "Todos");
                 setNotice("");
               }}
             >
               <option value="Todos">Todos ({list.length})</option>
-              {states.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
+              {states.map((item) => <option key={item}>{item}</option>)}
             </select>
           </div>
-          <RequestList
-            list={filtered}
-            selected={selected}
-            onSelect={(id) => {
-              setSelected(id);
-              setNotice("");
-            }}
-          />
-          {notice && <output className="notice">{notice}</output>}
+          {notice === "A carregar pedidos…" ? (
+            <Empty>{notice}</Empty>
+          ) : (
+            <RequestList
+              list={filtered}
+              selected={selected}
+              onSelect={(id) => {
+                setSelected(id);
+                setNotice("");
+              }}
+            />
+          )}
+          {notice && notice !== "A carregar pedidos…" && <output className="notice">{notice}</output>}
         </section>
         <aside className="panel dash-panel">
-          {r ? (
+          {request ? (
             <>
               <div className="row spread">
-                <span className="eyebrow mono">#{r.id}</span>
-                <StatusPill status={r.status} />
+                <span className="eyebrow mono">#{request.id}</span>
+                <StatusPill status={request.status} />
               </div>
-              <h2>{r.name}</h2>
+              <h2>{request.name}</h2>
               <dl className="detail-grid">
                 {[
-                  ["Categoria", r.category],
-                  ["Data Pretendida", asDate(r.date)],
-                  ["Local", r.place],
-                  ["Convidados", `${r.guests} pessoas`],
+                  ["Telefone", request.phone],
+                  ["Categoria", request.category],
+                  ["Data Pretendida", asDate(request.date)],
+                  ["Local", request.place],
+                  ["Convidados", `${request.guests} pessoas`],
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt>{label}</dt>
@@ -345,29 +388,23 @@ export function Requests() {
                   </div>
                 ))}
               </dl>
-              <div className="scope">
-                <strong>Preferências do Cliente</strong>
-                <p>{r.notes}</p>
-              </div>
+              {request.notes && (
+                <div className="scope">
+                  <strong>Preferências do Cliente</strong>
+                  <p>{request.notes}</p>
+                </div>
+              )}
               <div className="row admin-actions">
-                <button
-                  className="btn"
-                  disabled={r.status === "Confirmado"}
-                  onClick={() => change("Confirmado")}
-                >
+                <button className="btn" disabled={busy || request.status === "Confirmado"} onClick={() => change("Confirmado")}>
                   Confirmar
                 </button>
-                <button
-                  className="btn outline"
-                  disabled={r.status === "Arquivado"}
-                  onClick={() => change("Arquivado")}
-                >
+                <button className="btn outline" disabled={busy || request.status === "Arquivado"} onClick={() => change("Arquivado")}>
                   Arquivar
                 </button>
               </div>
             </>
           ) : (
-            <Empty>Seleccione um pedido para consultar os detalhes.</Empty>
+            <Empty>{list.length ? "Seleccione um pedido para consultar os detalhes." : "Ainda não existem pedidos guardados."}</Empty>
           )}
         </aside>
       </div>
