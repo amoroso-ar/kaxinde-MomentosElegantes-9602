@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { ArrowRight, CalendarDays, ClipboardList, Images, Sparkles } from "lucide-react";
 import { Empty } from "../components/shell";
 import { asDate, states, type Request, type Status } from "../config/content";
