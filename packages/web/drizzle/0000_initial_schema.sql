@@ -11,6 +11,8 @@ CREATE TABLE `admin_users` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `admin_users_email_unique` ON `admin_users` (`email`);
 --> statement-breakpoint
+CREATE UNIQUE INDEX `admin_users_single_active_unique` ON `admin_users` (`is_active`) WHERE `is_active` = 1;
+--> statement-breakpoint
 CREATE TABLE `admin_sessions` (
   `id` text PRIMARY KEY NOT NULL,
   `admin_user_id` text NOT NULL,
