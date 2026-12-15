@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { Brand, PlatformCredit } from "../components/shell";
@@ -9,6 +9,14 @@ export default function AdminLogin() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [setupAvailable, setSetupAvailable] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/admin/setup-status")
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => setSetupAvailable(Boolean(result && !result.configured)))
+      .catch(() => setSetupAvailable(false));
+  }, []);
 
   async function enter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,6 +112,7 @@ export default function AdminLogin() {
               {busy ? "A verificar..." : "Entrar no Painel Administrativo"}
             </button>
           </form>
+          {setupAvailable && <Link className="text-link login-link" to="/admin/setup">Configurar primeiro administrador</Link>}
           <Link className="login-home" to="/">
             ← Voltar ao site público
           </Link>
