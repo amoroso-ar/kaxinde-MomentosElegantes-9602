@@ -5,6 +5,7 @@ import { Empty } from "../components/shell";
 import { image, money, type GalleryItem, type Service, type SiteContent } from "../config/content";
 import { client } from "../lib/api";
 import { useDemo } from "../config/demo";
+import { client } from "../lib/api";
 import { AdminIntro, StatusPill } from "./admin";
 const applied =
   "Alterações aplicadas neste separador. Ao recarregar, serão repostos os dados iniciais.";
@@ -671,7 +672,7 @@ function ContentForm<T extends Record<string, string>>({
 }: {
   value: T;
   groups: TextGroup<T>[];
-  onApply: (value: T) => void;
+  onApply: (value: T) => void | Promise<void>;
   photos?: { name: Extract<keyof T, string>; label: string }[];
 }) {
   const [notice, setNotice] = useState("");
@@ -706,7 +707,10 @@ function ContentForm<T extends Record<string, string>>({
         if (file instanceof File && file.size)
           Object.assign(next, { [photo.name]: await readImage(file) });
       }
-      onApply(next);
+      if (photos.some(({ name }) => String(next[name]).startsWith("data:"))) {
+        throw new Error("O armazenamento de novas fotografias ainda não está configurado. As imagens actuais foram preservadas.");
+      }
+      await onApply(next);
       form.querySelectorAll<HTMLInputElement>('input[type="file"]').forEach((input) => {
         input.value = "";
       });
@@ -915,17 +919,17 @@ export function SettingsPage() {
         </Link>
       </nav>
       {section === "Empresa" && (
-        <ContentForm key="empresa" value={company} onApply={setCompany} groups={identityFields} />
+        <ContentForm key="empresa" value={company} onApply={async (next) => { await client.saveAdminSiteContent({ key: "company", value: next }); setCompany(next); }} groups={identityFields} />
       )}
       {section === "Contactos" && (
-        <ContentForm key="contactos" value={company} onApply={setCompany} groups={contactFields} />
+        <ContentForm key="contactos" value={company} onApply={async (next) => { await client.saveAdminSiteContent({ key: "company", value: next }); setCompany(next); }} groups={contactFields} />
       )}
       {section === "Página Inicial" && (
         <>
           <p className="content-sections">
             A descrição institucional é editada em Empresa. Os botões mantêm as rotas do site.
           </p>
-          <ContentForm key="inicio" value={home} onApply={setHome} groups={homeFields} />
+          <ContentForm key="inicio" value={home} onApply={async (next) => { await client.saveAdminSiteContent({ key: "home", value: next }); setHome(next); }} groups={homeFields} />
         </>
       )}
       {section === "Acesso" && <AdminAccountSettings />}
@@ -933,7 +937,7 @@ export function SettingsPage() {
         <ContentForm
           key="sobre"
           value={about}
-          onApply={setAbout}
+          onApply={async (next) => { await client.saveAdminSiteContent({ key: "about", value: next }); setAbout(next); }}
           groups={aboutFields}
           photos={[
             { name: "photo", label: "Substituir fotografia principal" },
