@@ -17,7 +17,7 @@ import {
   updateQuoteRequestStatus,
 } from "./routes/admin-data";
 import { registerAdminAuthRoutes } from "./routes/admin-auth";
-import { listPublicGalleryItems, listPublicServices } from "./routes/public-content";
+import { getPublicSiteContent, listPublicGalleryItems, listPublicServices, saveAdminSiteContent } from "./routes/public-content";
 
 // API features are oRPC procedures, one file per feature in ./routes/.
 export const router = {
@@ -25,6 +25,8 @@ export const router = {
   createQuoteRequest,
   listPublicServices,
   listPublicGalleryItems,
+  getPublicSiteContent,
+  saveAdminSiteContent,
   listAdminQuoteRequests,
   updateQuoteRequestStatus,
   listAdminCalendarEvents,
