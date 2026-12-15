@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { Empty } from "../components/shell";
-import { image, money, type GalleryItem, type SiteContent } from "../config/content";
+import { image, money, type GalleryItem, type Service, type SiteContent } from "../config/content";
+import { client } from "../lib/api";
 import { useDemo } from "../config/demo";
 import { AdminIntro, StatusPill } from "./admin";
 const imgName = "image-file";
@@ -34,13 +35,26 @@ function readImage(file: File) {
   });
 }
 export function AdminServices() {
-  const {
-    services: [list, setList],
-  } = useDemo();
-  const [selected, setSelected] = useState(list[0]?.id ?? "new");
-  const [notice, setNotice] = useState("");
+  const [list, setList] = useState<Service[]>([]);
+  const [selected, setSelected] = useState("new");
+  const [notice, setNotice] = useState("A carregar serviços…");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    client.listAdminServices()
+      .then((records) => {
+        if (!active) return;
+        setList(records);
+        setSelected(records[0]?.id ?? "new");
+        setNotice("");
+      })
+      .catch(() => {
+        if (active) setNotice("Não foi possível carregar os serviços da base de dados.");
+      });
+    return () => { active = false; };
+  }, []);
   const active = list.find((x) => x.id === selected);
-  function save(e: FormEvent<HTMLFormElement>) {
+  async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const name = String(fd.get("title")).trim(),
@@ -68,17 +82,38 @@ export function AdminServices() {
       visible: fd.has("visible"),
       description,
       price,
+      position: active ? list.findIndex((item) => item.id === active.id) : list.length,
     };
-    setList((old) =>
-      active ? old.map((x) => (x.id === active.id ? record : x)) : [...old, record],
-    );
-    setSelected(record.id);
-    setNotice(applied);
+    setBusy(true);
+    setNotice("");
+    try {
+      const saved = await client.saveAdminService(record);
+      setList((old) => {
+        const next = old.filter((item) => item.id !== saved.id);
+        next.splice(Math.min(saved.position, next.length), 0, saved);
+        return next;
+      });
+      setSelected(saved.id);
+      setNotice("Serviço guardado na base de dados.");
+    } catch {
+      setNotice("Não foi possível guardar o serviço. Verifique a ligação e tente novamente.");
+    } finally {
+      setBusy(false);
+    }
   }
-  function remove() {
-    setList((old) => old.filter((service) => service.id !== selected));
-    setSelected("new");
-    setNotice("Serviço removido neste separador.");
+  async function remove() {
+    setBusy(true);
+    setNotice("");
+    try {
+      await client.deleteAdminService({ id: selected });
+      setList((old) => old.filter((service) => service.id !== selected));
+      setSelected("new");
+      setNotice("Serviço removido da base de dados.");
+    } catch {
+      setNotice("Não foi possível remover o serviço.");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>
@@ -88,6 +123,7 @@ export function AdminServices() {
       >
         <button
           className="btn"
+          disabled={busy}
           onClick={() => {
             setSelected("new");
             setNotice("");
@@ -106,6 +142,7 @@ export function AdminServices() {
               aria-label={`Editar ${s.name}`}
               key={s.id}
               aria-pressed={selected === s.id}
+              disabled={busy}
               onClick={() => {
                 setSelected(s.id);
                 setNotice("");
@@ -200,11 +237,11 @@ export function AdminServices() {
             Mostrar no site público
           </label>
           <div className="row admin-actions">
-            <button className="btn" type="submit">
+            <button className="btn" type="submit" disabled={busy}>
               Aplicar nesta sessão
             </button>
             {active && (
-              <button className="btn outline" type="button" onClick={remove}>
+              <button className="btn outline" type="button" onClick={remove} disabled={busy}>
                 <Trash2 size={16} /> Remover serviço
               </button>
             )}
