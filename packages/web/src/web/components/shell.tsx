@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { RunableBadge } from "@runablehq/website-runtime";
 import { Link, useLocation } from "wouter";
 import {
@@ -141,6 +141,29 @@ export function PublicShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+function AdminLogout() {
+  const [, go] = useLocation();
+  const [busy, setBusy] = useState(false);
+
+  async function logout() {
+    setBusy(true);
+    try {
+      await fetch("/api/admin/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+    } finally {
+      go("/admin/login");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button className="text-link" type="button" onClick={logout} disabled={busy}>
+      {busy ? "A terminar sessão..." : "Terminar sessão"}
+    </button>
+  );
+}
 export function AdminShell({ children }: { children: ReactNode }) {
   const [path] = useLocation();
   const modal = useRef<HTMLDialogElement>(null);
@@ -167,7 +190,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <Link to="/">
             Site público <ArrowUpRight size={15} />
           </Link>
-          <Link to="/admin/login">Sair da demonstração</Link>
+          <AdminLogout />
           <span className="pill">Dados Demo</span>
         </div>
       </aside>
