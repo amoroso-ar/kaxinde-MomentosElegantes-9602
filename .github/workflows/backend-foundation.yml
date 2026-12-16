@@ -29,6 +29,10 @@ jobs:
         working-directory: packages/web
         run: bun run db:verify
 
+      - name: Verify admin authentication flow
+        working-directory: packages/web
+        run: bun run db:verify-auth
+
       - name: Typecheck web package
         working-directory: packages/web
         run: bun run typecheck
