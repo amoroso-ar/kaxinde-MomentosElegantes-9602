@@ -281,7 +281,7 @@ export function AdminGallery() {
     setNotice("");
     setBusy(true);
     try {
-      if (hasImageFile) {
+      if (imageFile instanceof File && imageFile.size > 0) {
         const upload = new FormData();
         upload.append("image", imageFile);
         const response = await fetch("/api/admin/media", {
