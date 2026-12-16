@@ -116,6 +116,7 @@ export default function Calendar() {
     try {
       await client.deleteCalendarEvent({ id });
       setEvents((old) => old.filter((event) => event.id !== id));
+      if (editing?.id === id) setEditing(null);
       setNotice("Evento removido da base de dados.");
     } catch {
       setNotice("Não foi possível remover o evento.");
