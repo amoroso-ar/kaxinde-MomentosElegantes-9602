@@ -100,7 +100,7 @@ export default function Quote() {
         <p className="eyebrow">Proposta Personalizada</p>
         <h1>Solicitar Orçamento</h1>
         <p>
-          Prepare os detalhes da sua celebração e envie o pedido de orçamento directamente para a nossa equipa.
+          Prepare os detalhes da sua celebração. Para pedir uma proposta, contacte-nos directamente.
         </p>
         {company.whatsapp && (
           <a className="text-link" href={whatsappLink(company.whatsapp)}>
