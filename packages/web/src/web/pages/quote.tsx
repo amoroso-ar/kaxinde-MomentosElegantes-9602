@@ -100,7 +100,7 @@ export default function Quote() {
         <p className="eyebrow">Proposta Personalizada</p>
         <h1>Solicitar Orçamento</h1>
         <p>
-          Prepare os detalhes da sua celebração. Para pedir uma proposta, contacte-nos directamente.
+          Partilhe os detalhes da sua celebração através do formulário. A equipa KAXINDE receberá o pedido e poderá entrar em contacto para preparar uma proposta.
         </p>
         {company.whatsapp && (
           <a className="text-link" href={whatsappLink(company.whatsapp)}>
@@ -212,7 +212,7 @@ export default function Quote() {
             </p>
           )}
           <div className="full form-bottom">
-            <small>Os dados serão utilizados apenas para analisar o seu pedido de orçamento.</small>
+            <small>Os dados serão utilizados para analisar e dar seguimento ao seu pedido de orçamento.</small>
             <button className="btn" type="submit" disabled={state === "busy"}>
               {state === "busy" ? "A enviar…" : "Enviar Pedido"} <Send size={16} />
             </button>
