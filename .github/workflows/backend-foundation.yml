@@ -29,6 +29,10 @@ jobs:
         working-directory: packages/web
         run: bun run db:verify
 
+      - name: Run local SQLite migration and seed
+        working-directory: packages/web
+        run: bun run db:local
+
       - name: Verify admin authentication flow
         working-directory: packages/web
         run: bun run db:verify-auth
