@@ -2,6 +2,12 @@ import { useRef, useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { Empty, PageIntro } from "../components/shell";
 import { useDemo } from "../config/demo";
+function withViewTransition(update: () => void) {
+  const doc = document as Document & { startViewTransition?: (callback: () => void) => unknown };
+  if (typeof doc.startViewTransition === "function") doc.startViewTransition(update);
+  else update();
+}
+
 export default function Gallery() {
   const {
     gallery: [list],
@@ -61,11 +67,18 @@ export default function Gallery() {
               aria-label={`Ampliar ${g.title}`}
               onClick={(e) => {
                 trigger.current = e.currentTarget;
-                setIndex(i);
-                setOpened(true);
+                withViewTransition(() => {
+                  setIndex(i);
+                  setOpened(true);
+                });
               }}
             >
-              <img src={g.image} alt="" loading={i < 3 ? "eager" : "lazy"} />
+              <img
+                src={g.image}
+                alt=""
+                loading={i < 3 ? "eager" : "lazy"}
+                style={opened && current?.id === g.id ? { viewTransitionName: "kaxinde-gallery-image" } : undefined}
+              />
               <span className="gallery-caption">
                 <span className="eyebrow">{g.category}</span>
                 <strong>{g.title}</strong>
@@ -92,12 +105,16 @@ export default function Gallery() {
           <div className="lightbox-content">
             <button
               className="icon-btn lightbox-close"
-              onClick={() => dialog.current?.close()}
+              onClick={() => withViewTransition(() => dialog.current?.close())}
               aria-label="Fechar imagem"
             >
               <X />
             </button>
-            <img src={current.image} alt={current.title} />
+            <img
+              src={current.image}
+              alt={current.title}
+              style={{ viewTransitionName: "kaxinde-gallery-image" }}
+            />
             <div className="lightbox-bar">
               <button
                 className="icon-btn"
