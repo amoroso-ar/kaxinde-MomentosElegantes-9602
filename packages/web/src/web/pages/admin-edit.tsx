@@ -274,7 +274,7 @@ export function AdminGallery() {
       setNotice("Indique o título, a categoria e uma imagem ou endereço.");
       return;
     }
-    if (!hasImageFile && !(imageUrl.startsWith("/") || /^https:\/\//i.test(imageUrl)) || imageUrl.startsWith("//")) {
+    if (!hasImageFile && (!(imageUrl.startsWith("/") || /^https:\/\//i.test(imageUrl)) || imageUrl.startsWith("//"))) {
       setNotice("Use um caminho local do site ou um endereço HTTPS para a imagem.");
       return;
     }
