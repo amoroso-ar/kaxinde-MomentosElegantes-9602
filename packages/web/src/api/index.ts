@@ -1,15 +1,45 @@
 import type { RouterClient } from "@orpc/server";
 import { createApp } from "./__core/app";
 import { ping } from "./routes/ping";
+import { createQuoteRequest } from "./routes/quotes";
+import {
+  createCalendarEvent,
+  deleteAdminGalleryItem,
+  deleteAdminService,
+  deleteCalendarEvent,
+  listAdminCalendarEvents,
+  listAdminGalleryItems,
+  listAdminQuoteRequests,
+  listAdminServices,
+  saveAdminGalleryItem,
+  saveAdminService,
+  updateCalendarEvent,
+  updateQuoteRequestStatus,
+} from "./routes/admin-data";
+import { registerAdminAuthRoutes } from "./routes/admin-auth";
+import { registerMediaRoutes } from "./routes/media";
+import { getPublicSiteContent, listPublicGalleryItems, listPublicServices, saveAdminSiteContent } from "./routes/public-content";
 
-// API features are oRPC procedures, one file per feature in ./routes/,
-// composed into this router — typed end-to-end via the clients
-// (web: src/web/lib/api.ts, mobile: lib/api.ts).
-// Keep each routes/ file under 500 lines (`bun run lint` enforces this);
-// split into more feature files as they grow.
-// Patterns and examples: skills/app/references/api.md
+// API features are oRPC procedures, one file per feature in ./routes/.
 export const router = {
   ping,
+  createQuoteRequest,
+  listPublicServices,
+  listPublicGalleryItems,
+  getPublicSiteContent,
+  saveAdminSiteContent,
+  listAdminQuoteRequests,
+  updateQuoteRequestStatus,
+  listAdminCalendarEvents,
+  createCalendarEvent,
+  updateCalendarEvent,
+  deleteCalendarEvent,
+  listAdminServices,
+  saveAdminService,
+  deleteAdminService,
+  listAdminGalleryItems,
+  saveAdminGalleryItem,
+  deleteAdminGalleryItem,
 };
 
 export type AppRouter = typeof router;
@@ -17,7 +47,7 @@ export type AppRouter = typeof router;
 export type AppRouterClient = RouterClient<AppRouter>;
 
 const app = createApp(router);
-// Rare plain-HTTP endpoints (webhooks, streaming, the Better Auth handler)
-// register here with full paths, e.g. app.post("/api/webhooks/example", ...)
+registerAdminAuthRoutes(app);
+registerMediaRoutes(app);
 
 export default app;

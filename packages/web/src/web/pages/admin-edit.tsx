@@ -1,46 +1,39 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { Empty } from "../components/shell";
-import { image, money, type GalleryItem, type SiteContent } from "../config/content";
+import { image, money, type GalleryItem, type Service, type SiteContent } from "../config/content";
+import { client } from "../lib/api";
 import { useDemo } from "../config/demo";
 import { AdminIntro, StatusPill } from "./admin";
-const imgName = "image-file";
-const applied =
-  "Alterações aplicadas neste separador. Ao recarregar, serão repostos os dados iniciais.";
+const applied = "Alterações guardadas na base de dados.";
 const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 function focusEditor(field: string) {
   requestAnimationFrame(() => document.getElementById(field)?.focus());
 }
-function readImage(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    if (
-      !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-      file.size > 4 * 1024 * 1024
-    ) {
-      reject(new Error("Escolha uma imagem PNG, JPEG ou WebP até 4 MB."));
-      return;
-    }
-    const r = new FileReader();
-    r.onload = () => {
-      const src = String(r.result);
-      const test = new Image();
-      test.onload = () => resolve(src);
-      test.onerror = () => reject(new Error("O ficheiro não contém uma imagem válida."));
-      test.src = src;
-    };
-    r.onerror = () => reject(new Error("Não foi possível ler a imagem."));
-    r.readAsDataURL(file);
-  });
-}
 export function AdminServices() {
-  const {
-    services: [list, setList],
-  } = useDemo();
-  const [selected, setSelected] = useState(list[0]?.id ?? "new");
-  const [notice, setNotice] = useState("");
+  const { services: [, setPublicServices] } = useDemo();
+  const [list, setList] = useState<Service[]>([]);
+  const [selected, setSelected] = useState("new");
+  const [notice, setNotice] = useState("A carregar serviços…");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    client.listAdminServices()
+      .then((records) => {
+        if (!active) return;
+        setList(records);
+        setPublicServices(records);
+        setSelected(records[0]?.id ?? "new");
+        setNotice("");
+      })
+      .catch(() => {
+        if (active) setNotice("Não foi possível carregar os serviços da base de dados.");
+      });
+    return () => { active = false; };
+  }, []);
   const active = list.find((x) => x.id === selected);
-  function save(e: FormEvent<HTMLFormElement>) {
+  async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const name = String(fd.get("title")).trim(),
@@ -68,17 +61,39 @@ export function AdminServices() {
       visible: fd.has("visible"),
       description,
       price,
+      position: active ? list.findIndex((item) => item.id === active.id) : list.length,
     };
-    setList((old) =>
-      active ? old.map((x) => (x.id === active.id ? record : x)) : [...old, record],
-    );
-    setSelected(record.id);
-    setNotice(applied);
+    setBusy(true);
+    setNotice("");
+    try {
+      const saved = await client.saveAdminService(record);
+      const nextServices = list.filter((item) => item.id !== saved.id);
+      nextServices.splice(Math.min(saved.position, nextServices.length), 0, saved);
+      setList(nextServices);
+      setPublicServices(nextServices);
+      setSelected(saved.id);
+      setNotice("Serviço guardado na base de dados.");
+    } catch {
+      setNotice("Não foi possível guardar o serviço. Verifique a ligação e tente novamente.");
+    } finally {
+      setBusy(false);
+    }
   }
-  function remove() {
-    setList((old) => old.filter((service) => service.id !== selected));
-    setSelected("new");
-    setNotice("Serviço removido neste separador.");
+  async function remove() {
+    setBusy(true);
+    setNotice("");
+    try {
+      await client.deleteAdminService({ id: selected });
+      const nextServices = list.filter((service) => service.id !== selected);
+      setList(nextServices);
+      setPublicServices(nextServices);
+      setSelected("new");
+      setNotice("Serviço removido da base de dados.");
+    } catch {
+      setNotice("Não foi possível remover o serviço.");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>
@@ -88,6 +103,7 @@ export function AdminServices() {
       >
         <button
           className="btn"
+          disabled={busy}
           onClick={() => {
             setSelected("new");
             setNotice("");
@@ -106,6 +122,7 @@ export function AdminServices() {
               aria-label={`Editar ${s.name}`}
               key={s.id}
               aria-pressed={selected === s.id}
+              disabled={busy}
               onClick={() => {
                 setSelected(s.id);
                 setNotice("");
@@ -200,11 +217,11 @@ export function AdminServices() {
             Mostrar no site público
           </label>
           <div className="row admin-actions">
-            <button className="btn" type="submit">
-              Aplicar nesta sessão
+            <button className="btn" type="submit" disabled={busy}>
+              Guardar alterações
             </button>
             {active && (
-              <button className="btn outline" type="button" onClick={remove}>
+              <button className="btn outline" type="button" onClick={remove} disabled={busy}>
                 <Trash2 size={16} /> Remover serviço
               </button>
             )}
@@ -217,12 +234,28 @@ export function AdminServices() {
 }
 export function AdminGallery() {
   const {
-    gallery: [list, setList],
     services: [services],
+    gallery: [, setPublicGallery],
   } = useDemo();
+  const [list, setList] = useState<GalleryItem[]>([]);
   const [id, setId] = useState(list[0]?.id ?? "new");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    client.listAdminGalleryItems()
+      .then((records) => {
+        if (!active) return;
+        setList(records);
+        setPublicGallery(records);
+        setId(records[0]?.id ?? "new");
+        setNotice("");
+      })
+      .catch(() => {
+        if (active) setNotice("Não foi possível carregar a galeria da base de dados.");
+      });
+    return () => { active = false; };
+  }, []);
   const selected = list.find((x) => x.id === id);
   const categories = [
     ...new Set([...services.map((service) => service.name), ...list.map((item) => item.category)]),
@@ -232,55 +265,85 @@ export function AdminGallery() {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
-    const file = fd.get(imgName) as File | null;
     const title = String(fd.get("title")).trim();
     const category = text(fd, "category");
-    if (!title || !category) {
-      setNotice("Indique o título e a categoria da imagem.");
+    let imageUrl = text(fd, "imageUrl");
+    const imageFile = fd.get("imageFile");
+    const hasImageFile = imageFile instanceof File && imageFile.size > 0;
+    if (!title || !category || (!imageUrl && !hasImageFile)) {
+      setNotice("Indique o título, a categoria e uma imagem ou endereço.");
       return;
     }
-    if (!selected && (!file || !file.size)) {
-      setNotice("Escolha uma imagem local para pré-visualizar.");
+    if (!hasImageFile && (!(imageUrl.startsWith("/") || /^https:\/\//i.test(imageUrl)) || imageUrl.startsWith("//"))) {
+      setNotice("Use um caminho local do site ou um endereço HTTPS para a imagem.");
       return;
     }
     setNotice("");
     setBusy(true);
     try {
+      if (imageFile instanceof File && imageFile.size > 0) {
+        const upload = new FormData();
+        upload.append("image", imageFile);
+        const response = await fetch("/api/admin/media", {
+          method: "POST",
+          credentials: "same-origin",
+          body: upload,
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error ?? "Não foi possível enviar a imagem.");
+        imageUrl = result.url;
+      }
       const record: GalleryItem = {
         id: selected?.id ?? crypto.randomUUID(),
         title,
         category,
         description: text(fd, "description"),
-        image: file?.size ? await readImage(file) : selected!.image,
+        image: imageUrl,
         featured: fd.has("featured"),
       };
       const nextPosition = Number(fd.get("position"));
-      setList((old) => {
-        const next = old.filter((item) => item.id !== record.id);
-        next.splice(Math.min(Math.max(nextPosition - 1, 0), next.length), 0, record);
-        return next;
+      const saved = await client.saveAdminGalleryItem({
+        id: record.id,
+        title: record.title,
+        category: record.category,
+        imageUrl: record.image,
+        description: record.description,
+        featured: record.featured,
+        position: Math.max(0, nextPosition - 1),
       });
-
-      const fileInput = form.querySelector<HTMLInputElement>(`input[name="${imgName}"]`);
-      if (fileInput) fileInput.value = "";
-      setId(record.id);
-      setNotice(applied);
+      const nextGallery = list.filter((item) => item.id !== saved.id);
+      nextGallery.splice(Math.min(Math.max(saved.position, 0), nextGallery.length), 0, saved);
+      setList(nextGallery);
+      setPublicGallery(nextGallery);
+      setId(saved.id);
+      setNotice("Imagem e detalhes guardados na base de dados.");
     } catch (error) {
-      setNotice((error as Error).message);
+      setNotice(error instanceof Error ? error.message : "Não foi possível guardar a imagem.");
     } finally {
       setBusy(false);
     }
   }
-  function remove() {
-    setList((old) => old.filter((g) => g.id !== id));
-    setId("new");
-    setNotice("Imagem removida neste separador.");
+  async function remove() {
+    setBusy(true);
+    setNotice("");
+    try {
+      await client.deleteAdminGalleryItem({ id });
+      const nextGallery = list.filter((g) => g.id !== id);
+      setList(nextGallery);
+      setPublicGallery(nextGallery);
+      setId("new");
+      setNotice("Imagem removida da base de dados.");
+    } catch {
+      setNotice("Não foi possível remover a imagem.");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>
       <AdminIntro
         title="Gestão de Galeria"
-        description="Adicione ou substitua fotografias e organize a galeria de inspiração. Os ficheiros não são enviados."
+        description="Organize as fotografias da galeria usando imagens já disponíveis no site ou endereços HTTPS. O envio de novos ficheiros depende da configuração do armazenamento externo."
       >
         <button
           className="btn"
@@ -385,13 +448,26 @@ export function AdminGallery() {
             max={350}
           />
           <div>
-            <label htmlFor="image-file">Imagem local (até 4 MB)</label>
+            <label htmlFor="gallery-image-url">Endereço da imagem (opcional se enviar ficheiro)</label>
             <input
-              id="image-file"
-              aria-label="Imagem local (até 4 MB)"
-              name={imgName}
+              id="gallery-image-url"
+              aria-label="Endereço da imagem"
+              name="imageUrl"
+              type="text"
+              defaultValue={selected?.image}
+              placeholder="/media/fotografia.webp ou https://..."
+              maxLength={1000}
+            />
+          </div>
+          <div>
+            <label htmlFor="gallery-image-file">Enviar nova fotografia (JPEG, PNG ou WebP · máximo 4 MB)</label>
+            <input
+              id="gallery-image-file"
+              aria-label="Enviar nova fotografia"
+              name="imageFile"
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={busy}
             />
           </div>
           <label className="check">
@@ -405,7 +481,7 @@ export function AdminGallery() {
           </label>
           <div className="row admin-actions">
             <button className="btn" type="submit" disabled={busy}>
-              {busy ? "A preparar…" : "Aplicar nesta sessão"}
+              {busy ? "A guardar…" : "Guardar na base de dados"}
             </button>
             {selected && (
               <button className="btn outline" type="button" disabled={busy} onClick={remove}>
@@ -597,7 +673,7 @@ function ContentForm<T extends Record<string, string>>({
 }: {
   value: T;
   groups: TextGroup<T>[];
-  onApply: (value: T) => void;
+  onApply: (value: T) => void | Promise<void>;
   photos?: { name: Extract<keyof T, string>; label: string }[];
 }) {
   const [notice, setNotice] = useState("");
@@ -629,10 +705,20 @@ function ContentForm<T extends Record<string, string>>({
       }
       for (const photo of photos) {
         const file = data.get(photo.name);
-        if (file instanceof File && file.size)
-          Object.assign(next, { [photo.name]: await readImage(file) });
+        if (file instanceof File && file.size) {
+          const upload = new FormData();
+          upload.append("image", file);
+          const response = await fetch("/api/admin/media", {
+            method: "POST",
+            credentials: "same-origin",
+            body: upload,
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error ?? "Não foi possível enviar a fotografia.");
+          Object.assign(next, { [photo.name]: result.url });
+        }
       }
-      onApply(next);
+      await onApply(next);
       form.querySelectorAll<HTMLInputElement>('input[type="file"]').forEach((input) => {
         input.value = "";
       });
@@ -686,13 +772,124 @@ function ContentForm<T extends Record<string, string>>({
       )}
       <div>
         <button className="btn" type="submit" disabled={busy}>
-          {busy ? "A preparar…" : "Aplicar nesta sessão"}
+          {busy ? "A preparar…" : "Guardar alterações"}
         </button>
       </div>
       {notice && <output className="notice">{notice}</output>}
     </form>
   );
 }
+
+function AdminAccountSettings() {
+  const [email, setEmail] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/session", { credentials: "same-origin" })
+      .then((response) => response.json())
+      .then((result) => {
+        if (active && result.authenticated) setEmail(result.user.email);
+      })
+      .catch(() => {
+        if (active) setNotice("Não foi possível carregar os dados da conta.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const currentPassword = String(data.get("currentPassword") ?? "");
+    const newEmail = String(data.get("email") ?? "").trim();
+    const newPassword = String(data.get("newPassword") ?? "");
+    const confirmation = String(data.get("confirmPassword") ?? "");
+
+    if (!newEmail && !newPassword) {
+      setNotice("Indique o novo e-mail ou a nova palavra-passe.");
+      return;
+    }
+    if (newPassword && newPassword.length < 12) {
+      setNotice("A nova palavra-passe deve ter pelo menos 12 caracteres.");
+      return;
+    }
+    if (newPassword !== confirmation) {
+      setNotice("A confirmação da nova palavra-passe não coincide.");
+      return;
+    }
+
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/account", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword,
+          ...(newEmail ? { email: newEmail } : {}),
+          ...(newPassword ? { newPassword } : {}),
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setNotice(result.error ?? "Não foi possível actualizar a conta.");
+        return;
+      }
+      setEmail(result.user.email);
+      form.reset();
+      setNotice("Credenciais actualizadas. As outras sessões foram terminadas.");
+    } catch {
+      setNotice("Não foi possível contactar o servidor.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="panel stack editor" onSubmit={save} aria-busy={busy}>
+      <div>
+        <p className="eyebrow">Conta administrativa única</p>
+        <h2>Credenciais de acesso</h2>
+        <p>O e-mail e a palavra-passe podem ser alterados. Não existe uma credencial permanente definida no código.</p>
+      </div>
+      <div>
+        <label htmlFor="account-current-email">E-mail actual</label>
+        <input id="account-current-email" value={email} readOnly />
+      </div>
+      <div>
+        <label htmlFor="account-new-email">Novo e-mail (opcional)</label>
+        <input id="account-new-email" name="email" type="email" autoComplete="email" maxLength={254} disabled={busy} />
+      </div>
+      <div>
+        <label htmlFor="account-current-password">Palavra-passe actual</label>
+        <input id="account-current-password" name="currentPassword" type="password" autoComplete="current-password" required maxLength={200} disabled={busy} />
+      </div>
+      <div className="two">
+        <div>
+          <label htmlFor="account-new-password">Nova palavra-passe (opcional)</label>
+          <input id="account-new-password" name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={200} disabled={busy} />
+        </div>
+        <div>
+          <label htmlFor="account-confirm-password">Confirmar nova palavra-passe</label>
+          <input id="account-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={200} disabled={busy} />
+        </div>
+      </div>
+      <p className="notice">Por segurança, será sempre necessário confirmar a palavra-passe actual. Ao alterar as credenciais, as outras sessões serão terminadas.</p>
+      <div>
+        <button className="btn" type="submit" disabled={busy}>
+          {busy ? "A actualizar…" : "Guardar credenciais"}
+        </button>
+      </div>
+      {notice && <output className="notice" role="status">{notice}</output>}
+    </form>
+  );
+}
+
 export function SettingsPage() {
   const {
     settings: [company, setCompany],
@@ -730,24 +927,25 @@ export function SettingsPage() {
         </Link>
       </nav>
       {section === "Empresa" && (
-        <ContentForm key="empresa" value={company} onApply={setCompany} groups={identityFields} />
+        <ContentForm key="empresa" value={company} onApply={async (next) => { await client.saveAdminSiteContent({ key: "company", value: next }); setCompany(next); }} groups={identityFields} />
       )}
       {section === "Contactos" && (
-        <ContentForm key="contactos" value={company} onApply={setCompany} groups={contactFields} />
+        <ContentForm key="contactos" value={company} onApply={async (next) => { await client.saveAdminSiteContent({ key: "company", value: next }); setCompany(next); }} groups={contactFields} />
       )}
       {section === "Página Inicial" && (
         <>
           <p className="content-sections">
             A descrição institucional é editada em Empresa. Os botões mantêm as rotas do site.
           </p>
-          <ContentForm key="inicio" value={home} onApply={setHome} groups={homeFields} />
+          <ContentForm key="inicio" value={home} onApply={async (next) => { await client.saveAdminSiteContent({ key: "home", value: next }); setHome(next); }} groups={homeFields} />
         </>
       )}
+      {section === "Acesso" && <AdminAccountSettings />}
       {section === "Sobre Nós" && (
         <ContentForm
           key="sobre"
           value={about}
-          onApply={setAbout}
+          onApply={async (next) => { await client.saveAdminSiteContent({ key: "about", value: next }); setAbout(next); }}
           groups={aboutFields}
           photos={[
             { name: "photo", label: "Substituir fotografia principal" },
@@ -758,4 +956,4 @@ export function SettingsPage() {
     </>
   );
 }
-const sections = ["Empresa", "Contactos", "Página Inicial", "Sobre Nós"] as const;
+const sections = ["Empresa", "Contactos", "Página Inicial", "Sobre Nós", "Acesso"] as const;
