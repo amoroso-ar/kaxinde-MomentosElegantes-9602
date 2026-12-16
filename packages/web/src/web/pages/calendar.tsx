@@ -234,7 +234,7 @@ export default function Calendar() {
         {visibleEvents.length ? (
           <div className="event-grid">
             {visibleEvents.map((e) => (
-              <article className="panel" key={e.date}>
+              <article className="panel" key={e.id}>
                 <div className="row spread">
                   <span className="eyebrow">
                     {fmt(new Date(`${e.date}T12:00:00`), {
