@@ -2,8 +2,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { initialContent, requests } from "./content";
 import { client } from "../lib/api";
 
-// SiteContent defines the shared data shape. This provider is the in-memory adapter;
-// no server, storage or publication is involved when a field is updated.
+// Keep the initial example content available while the API is offline. Once the API responds,
+// its records are authoritative, including intentionally empty service or gallery lists.
 const useSiteState = () => ({
   requests: useState(requests),
   services: useState(initialContent.services),
@@ -20,8 +20,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     Promise.all([client.listPublicServices(), client.listPublicGalleryItems(), client.getPublicSiteContent()])
       .then(([services, gallery, siteContent]) => {
         if (!active) return;
-        if (services.length) value.services[1](services);
-        if (gallery.length) value.gallery[1](gallery);
+        value.services[1](services);
+        value.gallery[1](gallery);
         if (siteContent.company) value.settings[1](siteContent.company as typeof initialContent.settings);
         if (siteContent.home) value.home[1](siteContent.home as typeof initialContent.home);
         if (siteContent.about) value.about[1](siteContent.about as typeof initialContent.about);
