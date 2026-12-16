@@ -17,6 +17,7 @@ import {
   updateQuoteRequestStatus,
 } from "./routes/admin-data";
 import { registerAdminAuthRoutes } from "./routes/admin-auth";
+import { registerMediaRoutes } from "./routes/media";
 import { getPublicSiteContent, listPublicGalleryItems, listPublicServices, saveAdminSiteContent } from "./routes/public-content";
 
 // API features are oRPC procedures, one file per feature in ./routes/.
@@ -47,5 +48,6 @@ export type AppRouterClient = RouterClient<AppRouter>;
 
 const app = createApp(router);
 registerAdminAuthRoutes(app);
+registerMediaRoutes(app);
 
 export default app;
