@@ -11,27 +11,6 @@ const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim()
 function focusEditor(field: string) {
   requestAnimationFrame(() => document.getElementById(field)?.focus());
 }
-function readImage(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    if (
-      !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-      file.size > 4 * 1024 * 1024
-    ) {
-      reject(new Error("Escolha uma imagem PNG, JPEG ou WebP até 4 MB."));
-      return;
-    }
-    const r = new FileReader();
-    r.onload = () => {
-      const src = String(r.result);
-      const test = new Image();
-      test.onload = () => resolve(src);
-      test.onerror = () => reject(new Error("O ficheiro não contém uma imagem válida."));
-      test.src = src;
-    };
-    r.onerror = () => reject(new Error("Não foi possível ler a imagem."));
-    r.readAsDataURL(file);
-  });
-}
 export function AdminServices() {
   const { services: [, setPublicServices] } = useDemo();
   const [list, setList] = useState<Service[]>([]);
@@ -288,18 +267,32 @@ export function AdminGallery() {
     const fd = new FormData(form);
     const title = String(fd.get("title")).trim();
     const category = text(fd, "category");
-    const imageUrl = text(fd, "imageUrl");
-    if (!title || !category || !imageUrl) {
-      setNotice("Indique o título, a categoria e o endereço da imagem.");
+    let imageUrl = text(fd, "imageUrl");
+    const imageFile = fd.get("imageFile");
+    const hasImageFile = imageFile instanceof File && imageFile.size > 0;
+    if (!title || !category || (!imageUrl && !hasImageFile)) {
+      setNotice("Indique o título, a categoria e uma imagem ou endereço.");
       return;
     }
-    if (!(imageUrl.startsWith("/") || /^https:\/\//i.test(imageUrl)) || imageUrl.startsWith("//")) {
+    if (!hasImageFile && !(imageUrl.startsWith("/") || /^https:\/\//i.test(imageUrl)) || imageUrl.startsWith("//")) {
       setNotice("Use um caminho local do site ou um endereço HTTPS para a imagem.");
       return;
     }
     setNotice("");
     setBusy(true);
     try {
+      if (hasImageFile) {
+        const upload = new FormData();
+        upload.append("image", imageFile);
+        const response = await fetch("/api/admin/media", {
+          method: "POST",
+          credentials: "same-origin",
+          body: upload,
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error ?? "Não foi possível enviar a imagem.");
+        imageUrl = result.url;
+      }
       const record: GalleryItem = {
         id: selected?.id ?? crypto.randomUUID(),
         title,
@@ -324,8 +317,8 @@ export function AdminGallery() {
       setPublicGallery(nextGallery);
       setId(saved.id);
       setNotice("Imagem e detalhes guardados na base de dados. O ficheiro deve estar num endereço já disponível.");
-    } catch {
-      setNotice("Não foi possível guardar a imagem na base de dados.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Não foi possível guardar a imagem.");
     } finally {
       setBusy(false);
     }
@@ -455,7 +448,7 @@ export function AdminGallery() {
             max={350}
           />
           <div>
-            <label htmlFor="gallery-image-url">Endereço da imagem</label>
+            <label htmlFor="gallery-image-url">Endereço da imagem (opcional se enviar ficheiro)</label>
             <input
               id="gallery-image-url"
               aria-label="Endereço da imagem"
@@ -463,8 +456,18 @@ export function AdminGallery() {
               type="text"
               defaultValue={selected?.image}
               placeholder="/media/fotografia.webp ou https://..."
-              required
               maxLength={1000}
+            />
+          </div>
+          <div>
+            <label htmlFor="gallery-image-file">Enviar nova fotografia (JPEG, PNG ou WebP · máximo 4 MB)</label>
+            <input
+              id="gallery-image-file"
+              aria-label="Enviar nova fotografia"
+              name="imageFile"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={busy}
             />
           </div>
           <label className="check">
@@ -702,11 +705,18 @@ function ContentForm<T extends Record<string, string>>({
       }
       for (const photo of photos) {
         const file = data.get(photo.name);
-        if (file instanceof File && file.size)
-          Object.assign(next, { [photo.name]: await readImage(file) });
-      }
-      if (photos.some(({ name }) => String(next[name]).startsWith("data:"))) {
-        throw new Error("O armazenamento de novas fotografias ainda não está configurado. As imagens actuais foram preservadas.");
+        if (file instanceof File && file.size) {
+          const upload = new FormData();
+          upload.append("image", file);
+          const response = await fetch("/api/admin/media", {
+            method: "POST",
+            credentials: "same-origin",
+            body: upload,
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error ?? "Não foi possível enviar a fotografia.");
+          Object.assign(next, { [photo.name]: result.url });
+        }
       }
       await onApply(next);
       form.querySelectorAll<HTMLInputElement>('input[type="file"]').forEach((input) => {
