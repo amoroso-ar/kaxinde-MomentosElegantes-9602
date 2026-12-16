@@ -107,6 +107,32 @@ function Routes() {
     document.title = `${names[path] ?? "Página não encontrada"} — ${name}`;
   }, [path, name]);
   useEffect(() => {
+    const headings = Array.from(document.querySelectorAll<HTMLElement>("main h1, main h2"));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      headings.forEach((heading) => heading.classList.remove("motion-reveal", "is-visible"));
+      document.body.classList.remove("motion-ready");
+      return;
+    }
+    document.body.classList.add("motion-ready");
+    if (!("IntersectionObserver" in window)) {
+      headings.forEach((heading) => heading.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+    headings.forEach((heading) => {
+      heading.classList.add("motion-reveal");
+      observer.observe(heading);
+    });
+    return () => observer.disconnect();
+  }, [path]);
+  useEffect(() => {
     window.scrollTo(0, 0);
     document.getElementById("main")?.focus({ preventScroll: true });
   }, [path]);
