@@ -1331,6 +1331,7 @@ output.notice {
 
 
 /* Motion layer: subtle, optional and respectful of reduced-motion preferences. */
+.hero { overflow: hidden; }
 html { scroll-behavior: smooth; }
 .hero-media {
   translate: 0 var(--hero-shift, 0px);
