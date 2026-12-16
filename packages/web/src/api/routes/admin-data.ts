@@ -12,6 +12,10 @@ import { adminProcedure } from "../lib/admin-auth";
 
 const status = z.enum(["Novo", "Em Análise", "Confirmado", "Arquivado"]);
 const now = () => Math.floor(Date.now() / 1000);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}, "Indique uma data válida.");
 
 export const listAdminQuoteRequests = adminProcedure.handler(async () =>
   db.select().from(quoteRequests).orderBy(desc(quoteRequests.createdAt)),
@@ -36,7 +40,7 @@ export const listAdminCalendarEvents = adminProcedure.handler(async () =>
 const calendarInput = z.object({
   title: z.string().trim().min(2).max(140),
   detail: z.string().trim().max(2000).default(""),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: isoDate,
   location: z.string().trim().max(180).nullable().optional(),
   status: status.default("Novo"),
   requestId: z.string().nullable().optional(),
@@ -136,7 +140,14 @@ const galleryInput = z.object({
   id: z.string().min(1).max(80).optional(),
   title: z.string().trim().min(2).max(160),
   category: z.string().trim().min(2).max(100),
-  imageUrl: z.string().trim().min(1).max(1000),
+  imageUrl: z.string().trim().min(1).max(1000).refine((value) => {
+    if (value.startsWith("/") && !value.startsWith("//")) return true;
+    try {
+      return new URL(value).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Use um caminho local ou um endereço HTTPS válido."),
   description: z.string().trim().max(2000).default(""),
   featured: z.boolean().default(false),
   position: z.number().int().min(0).max(100000).default(0),
