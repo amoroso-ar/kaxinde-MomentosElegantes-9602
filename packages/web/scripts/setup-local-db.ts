@@ -4,10 +4,20 @@ import { createClient } from "@libsql/client";
 
 const dataDirectory = resolve(import.meta.dir, "../.data");
 const databasePath = resolve(dataDirectory, "kaxinde.local.db");
+const envFilePath = resolve(import.meta.dir, "../.env.kaxinde.local");
 await mkdir(dataDirectory, { recursive: true });
 
 process.env.DATABASE_URL = `file:${databasePath}`;
 delete process.env.DATABASE_AUTH_TOKEN;
+
+if (!(await Bun.file(envFilePath).exists())) {
+  await Bun.write(envFilePath, `DATABASE_URL=file:${databasePath}
+APP_ORIGIN=http://localhost:3000
+`);
+  console.info("Configuração local criada:", envFilePath);
+} else {
+  console.info("Configuração local existente preservada:", envFilePath);
+}
 
 const client = createClient({ url: process.env.DATABASE_URL });
 const migrationName = "0000_initial_schema";
