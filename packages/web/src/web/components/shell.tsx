@@ -191,7 +191,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             Site público <ArrowUpRight size={15} />
           </Link>
           <AdminLogout />
-          <span className="pill">Dados Demo</span>
+          <span className="pill">Conteúdo de exemplo</span>
         </div>
       </aside>
       <header className="admin-top">
@@ -206,8 +206,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </header>
       <main id="main" tabIndex={-1} className="admin-main">
         <p className="notice session-notice">
-          As alterações de conteúdo só se reflectem neste separador. Ao recarregar, os dados
-          iniciais são repostos.
+          Os serviços, fotografias e textos iniciais são exemplos para apresentar o site. Pode editá-los
+          e guardar as alterações na base de dados. Os pedidos apresentados no painel são registos
+          recebidos através do formulário.
         </p>
         {children}
         <PlatformCredit />
@@ -251,7 +252,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </NavLink>
             ))}
             <Link to="/">Site público</Link>
-            <Link to="/admin/login">Sair da demonstração</Link>
+            <Link to="/admin/login">Acesso administrativo</Link>
           </nav>
         </div>
       </dialog>
