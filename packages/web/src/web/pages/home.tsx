@@ -69,6 +69,27 @@ function HeroMedia() {
       image.removeEventListener("error", afterPaint);
     };
   }, []);
+  useEffect(() => {
+    const hero = document.querySelector<HTMLElement>(".hero");
+    if (!hero || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const shift = Math.max(-18, Math.min(18, -hero.getBoundingClientRect().top * 0.045));
+        hero.style.setProperty("--hero-shift", `${shift}px`);
+      });
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      hero.style.removeProperty("--hero-shift");
+    };
+  }, []);
   const showPlayer = enabled && posterReady && !failed;
   useEffect(() => {
     const player = video.current;
@@ -117,6 +138,49 @@ function HeroMedia() {
       )}
       <div className="hero-scrim" aria-hidden="true" />
     </>
+  );
+}
+function MethodStory({ home }: { home: import("../config/content").SiteContent["home"] }) {
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-story-step]"));
+    if (!nodes.length || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          const index = Number((entry.target as HTMLElement).dataset.storyStep);
+          if (Number.isInteger(index)) setActive(index);
+        }
+      }
+    }, { rootMargin: "-38% 0px -42% 0px", threshold: 0 });
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <section className="section tonal story-section">
+      <div className="wrap story-layout">
+        <aside className="story-visual" aria-live="polite">
+          <div className="story-sticky">
+            <img src={media.centerpiece} alt="Referência floral em latão e marfim" loading="lazy" />
+            <div className="story-visual-copy">
+              <p className="eyebrow">{home.methodKicker}</p>
+              <h2>{home.methodTitle}</h2>
+              <span className="story-current">Etapa 0{active + 1}</span>
+              <h3>{home[`step${active + 1}Title`]}</h3>
+            </div>
+          </div>
+        </aside>
+        <div className="story-content">
+          {([1, 2, 3, 4] as const).map((i) => (
+            <article className={`story-step ${active === i - 1 ? "is-active" : ""}`} data-story-step={i - 1} key={i}>
+              <p className="eyebrow">Etapa 0{i}</p>
+              <h3>{home[`step${i}Title`]}</h3>
+              <p>{home[`step${i}Text`]}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 export default function Home() {
@@ -228,21 +292,7 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <section className="tonal section">
-        <div className="wrap">
-          <p className="eyebrow">{home.methodKicker}</p>
-          <h2>{home.methodTitle}</h2>
-          <div className="steps">
-            {([1, 2, 3, 4] as const).map((i) => (
-              <article key={i}>
-                <p className="eyebrow">Etapa 0{i}</p>
-                <h3>{home[`step${i}Title`]}</h3>
-                <p>{home[`step${i}Text`]}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+      <MethodStory home={home} />
       <section className="wrap section">
         <p className="eyebrow">{home.ideasKicker}</p>
         <h2>{home.ideasTitle}</h2>
