@@ -3,9 +3,17 @@ import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { Empty, PageIntro } from "../components/shell";
 import { useDemo } from "../config/demo";
 function withViewTransition(update: () => void) {
-  const doc = document as Document & { startViewTransition?: (callback: () => void) => unknown };
-  if (typeof doc.startViewTransition === "function") doc.startViewTransition(update);
-  else update();
+  const doc = document as Document & {
+    startViewTransition?: (callback: () => void | Promise<void>) => unknown;
+  };
+  if (typeof doc.startViewTransition === "function") {
+    doc.startViewTransition(async () => {
+      update();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    });
+  } else {
+    update();
+  }
 }
 
 export default function Gallery() {
