@@ -218,7 +218,7 @@ export function AdminServices() {
           </label>
           <div className="row admin-actions">
             <button className="btn" type="submit" disabled={busy}>
-              Aplicar nesta sessão
+              Guardar alterações
             </button>
             {active && (
               <button className="btn outline" type="button" onClick={remove} disabled={busy}>
@@ -316,7 +316,7 @@ export function AdminGallery() {
       setList(nextGallery);
       setPublicGallery(nextGallery);
       setId(saved.id);
-      setNotice("Imagem e detalhes guardados na base de dados. O ficheiro deve estar num endereço já disponível.");
+      setNotice("Imagem e detalhes guardados na base de dados.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Não foi possível guardar a imagem.");
     } finally {
@@ -343,7 +343,7 @@ export function AdminGallery() {
     <>
       <AdminIntro
         title="Gestão de Galeria"
-        description="Organize as fotografias da galeria usando imagens já disponíveis no site ou endereços HTTPS. O armazenamento de novos ficheiros será ligado numa etapa própria."
+        description="Organize as fotografias da galeria usando imagens já disponíveis no site ou endereços HTTPS. O envio de novos ficheiros depende da configuração do armazenamento externo."
       >
         <button
           className="btn"
@@ -772,7 +772,7 @@ function ContentForm<T extends Record<string, string>>({
       )}
       <div>
         <button className="btn" type="submit" disabled={busy}>
-          {busy ? "A preparar…" : "Aplicar nesta sessão"}
+          {busy ? "A preparar…" : "Guardar alterações"}
         </button>
       </div>
       {notice && <output className="notice">{notice}</output>}
