@@ -14,12 +14,13 @@ const iso = (d: Date) =>
   ].join("-");
 const add = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const monday = (d: Date) => add(d, -((d.getDay() + 6) % 7));
-type CalendarRecord = { id: string; title: string; detail: string; date: string; location: string | null; status: string };
+type CalendarRecord = { id: string; title: string; detail: string; date: string; location: string | null; status: string; requestId: string | null };
 export default function Calendar() {
   const [base, setBase] = useState(new Date());
   const [events, setEvents] = useState<CalendarRecord[]>([]);
   const [notice, setNotice] = useState("A carregar calendário…");
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<CalendarRecord | null>(null);
   useEffect(() => {
     let active = true;
     client.listAdminCalendarEvents()
@@ -60,7 +61,7 @@ export default function Calendar() {
         ? event.date.startsWith(iso(base).slice(0, 7))
         : days.some((day) => iso(day) === event.date),
   );
-  async function addEvent(event: FormEvent<HTMLFormElement>) {
+  async function saveEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -75,18 +76,33 @@ export default function Calendar() {
     setBusy(true);
     setNotice("");
     try {
-      const created = await client.createCalendarEvent({
-        title,
-        date,
-        detail,
-        location: location || null,
-        status: "Novo",
-        requestId: null,
+      const saved = editing
+        ? await client.updateCalendarEvent({
+            id: editing.id,
+            title,
+            date,
+            detail,
+            location: location || null,
+            status: editing.status as "Novo" | "Em Análise" | "Confirmado" | "Arquivado",
+            requestId: editing.requestId,
+          })
+        : await client.createCalendarEvent({
+            title,
+            date,
+            detail,
+            location: location || null,
+            status: "Novo",
+            requestId: null,
+          });
+      setEvents((old) => {
+        const next = old.filter((item) => item.id !== saved.id);
+        next.push(saved);
+        return next.sort((a, b) => a.date.localeCompare(b.date));
       });
-      setEvents((old) => [...old, created].sort((a, b) => a.date.localeCompare(b.date)));
-      setSelected(created.date);
+      setSelected(saved.date);
+      setEditing(null);
       form.reset();
-      setNotice("Evento guardado na base de dados.");
+      setNotice(editing ? "Evento actualizado na base de dados." : "Evento guardado na base de dados.");
     } catch {
       setNotice("Não foi possível guardar o evento.");
     } finally {
@@ -192,29 +208,32 @@ export default function Calendar() {
         </div>
       </section>
       <section className="panel stack editor">
-        <h2>Adicionar evento à agenda</h2>
-        <form className="stack" onSubmit={addEvent}>
+        <h2>{editing ? "Editar evento da agenda" : "Adicionar evento à agenda"}</h2>
+        <form className="stack" key={editing?.id ?? "new"} onSubmit={saveEvent}>
           <div className="two">
             <div>
               <label htmlFor="calendar-title">Título</label>
-              <input id="calendar-title" name="title" required maxLength={140} disabled={busy} />
+              <input id="calendar-title" name="title" defaultValue={editing?.title} required maxLength={140} disabled={busy} />
             </div>
             <div>
               <label htmlFor="calendar-date">Data</label>
-              <input id="calendar-date" name="date" type="date" required disabled={busy} />
+              <input id="calendar-date" name="date" type="date" defaultValue={editing?.date} required disabled={busy} />
             </div>
           </div>
           <div className="two">
             <div>
               <label htmlFor="calendar-location">Local (opcional)</label>
-              <input id="calendar-location" name="location" maxLength={180} disabled={busy} />
+              <input id="calendar-location" name="location" defaultValue={editing?.location ?? ""} maxLength={180} disabled={busy} />
             </div>
             <div>
               <label htmlFor="calendar-detail">Notas (opcional)</label>
-              <input id="calendar-detail" name="detail" maxLength={2000} disabled={busy} />
+              <input id="calendar-detail" name="detail" defaultValue={editing?.detail} maxLength={2000} disabled={busy} />
             </div>
           </div>
-          <button className="btn" type="submit" disabled={busy}>{busy ? "A guardar…" : "Guardar evento"}</button>
+          <div className="row admin-actions">
+            <button className="btn" type="submit" disabled={busy}>{busy ? "A guardar…" : editing ? "Guardar alterações" : "Guardar evento"}</button>
+            {editing && <button className="btn outline" type="button" disabled={busy} onClick={() => setEditing(null)}>Cancelar edição</button>}
+          </div>
         </form>
         {notice && <output className="notice">{notice}</output>}
       </section>
@@ -248,7 +267,10 @@ export default function Calendar() {
                 <h3>{e.title}</h3>
                 <p>{e.detail}</p>
                 {e.location && <p>{e.location}</p>}
-                <button className="text-link" type="button" disabled={busy} onClick={() => removeEvent(e.id)}>Remover evento</button>
+                <div className="row admin-actions">
+                  <button className="text-link" type="button" disabled={busy} onClick={() => setEditing(e)}>Editar evento</button>
+                  <button className="text-link" type="button" disabled={busy} onClick={() => removeEvent(e.id)}>Remover evento</button>
+                </div>
               </article>
             ))}
           </div>
