@@ -46,6 +46,11 @@ export function registerMediaRoutes(app: Hono) {
       return c.json({ error: "O armazenamento de imagens ainda não está configurado neste ambiente." }, 503);
     }
 
+    const declaredLength = Number(c.req.header("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_IMAGE_BYTES + 64 * 1024) {
+      return c.json({ error: "O envio excede o limite de 4 MB." }, 413);
+    }
+
     const form = await c.req.formData().catch(() => null);
     const file = form?.get("image");
     if (!(file instanceof File) || file.size < 1 || file.size > MAX_IMAGE_BYTES) {
